@@ -24,14 +24,13 @@ theorem isLogvinenkoSereda_congr (hd : 1 ≤ d) {p q : ℝ} (hp : 1 ≤ p) (hq :
 ```lean
 /-- **Theorem of the introduction.** For the surface measure and `L ≥ 1`, the comparison of the
 `L^p` norms on `E_L` and on the sphere is equivalent to `inf h_z(E_L) > 0`, `1 - |z| = 1/L`. -/
-theorem theorem_introduction (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) {E : ℕ → Set (Sph d)}
-    (hE : ∀ L, MeasurableSet (E L)) :
+theorem theorem_introduction (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) {E : ℕ → Set (Sph d)} :
     (∃ C : ℝ≥0, ∀ L, 1 ≤ L → LSBound p (surface d) C L (E L)) ↔
       ∃ α : ℝ, 0 < α ∧ ∀ L : ℕ, 1 ≤ L → ∀ z : EuclideanSpace ℝ (Fin (d + 1)),
         1 - ‖z‖ = 1 / (L : ℝ) → α ≤ harmonicMeasure z (E L)
 ```
 
-Replace `E_0` by the sphere: `E'`. The left side is equivalent to `IsLogvinenkoSereda p σ E'` (for `L = 0`, `C ≥ 1`), to `IsRelDense σ E'` (Theorem 1.5, `exists_isDoubling_surface`), to the left side of `lemma1_7` (`univ` has density `1`), to the right side (`1-‖z‖ = 1/L ↔ ‖z‖ = 1-1/L`).
+Replace `E_0` by the sphere: `E'`. The left side is equivalent to `IsLogvinenkoSereda p σ E'` (for `L = 0`, `C ≥ 1`), to `IsRelDense σ E'` (Theorem 1.5, `exists_isDoubling_surface`), to the left side of `lemma1_7` (`univ` has density `1`; replace `ρ` by `min ρ 1`), to the right side (`1-‖z‖ = 1/L ↔ ‖z‖ = 1-1/L`).
 
 ### `isLogvinenkoSereda_weightMeasure_iff`
 ```lean

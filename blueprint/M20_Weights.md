@@ -38,8 +38,8 @@ theorem isAInfty_iff_isAInftyRev (hd : 1 ≤ d) (hw : IsWeight w) :
 ```
 
 Chordal balls are caps (`exists_ball_eq_cap`); both measures are `MDoubling` by the previous theorems. If `ω dσ = 0` both sides hold (`0 ≤ …`).
-(→) If `E ⊆ B`, `σ(E) ≤ ½σ(B)`, then `F = B\E` has `σ(F) ≥ ½σ(B)`, `ω(F) ≥ 2^{-β}B₀⁻¹ω(B)`, `ω(E) ≤ (1-2^{-β}/B₀)ω(B)`. `exists_rpow_bound` with `(ν,ω) = (σ, ωσ)`.
-(←) Choose `β' < 1` with `B₀(1-β')^β ≤ 1/2`. If `σ(E) > β'σ(B)`, `ω(B\E) ≤ ½ω(B)`, so `ω(E) ≥ ½ω(B) > ¼ω(B)`. So `ω(E) ≤ ¼ω(B)` implies `σ(E) ≤ β'σ(B)`. `exists_rpow_bound` with `(ν,ω) = (ωσ, σ)`: `ω(B)^γσ(E) ≤ Aω(E)^γσ(B)`; take the power `1/γ`. General `δ`: caps are balls (`exists_cap_eq_ball`).
+The constant `D` is the maximum for both measures (`MDoubling.mono`). (→) `ω(B) < ∞`, and `B₀ > 0` (if `B₀ = 0`, `ω dσ = 0`). If `E ⊆ B`, `σ(E) ≤ ½σ(B)`, then `F = B\E` has `σ(F) ≥ ½σ(B)`, `ω(F) ≥ 2^{-β}B₀⁻¹ω(B)`, `ω(E) ≤ (1-2^{-β}/B₀)ω(B)`. `exists_rpow_bound` with `(ν,ω) = (σ, ωσ)`.
+(←) `ω(B) > 0`, as `ω dσ ≠ 0` is doubling. Choose `β' < 1` with `B₀(1-β')^β ≤ 1/2`. If `σ(E) > β'σ(B)`, `ω(B\E) ≤ ½ω(B)`, so `ω(E) ≥ ½ω(B) > ¼ω(B)`. So `ω(E) ≤ ¼ω(B)` implies `σ(E) ≤ β'σ(B)`. `exists_rpow_bound` with `(ν,ω) = (ωσ, σ)`: `ω(B)^γσ(E) ≤ Aω(E)^γσ(B)`; take the power `1/γ`. General `δ`: caps are balls (`exists_cap_eq_ball`).
 
 ### `IsRHInfty.isAInftyRev`
 ```lean
@@ -76,6 +76,19 @@ theorem isRelDense_weightMeasure_iff (hd : 1 ≤ d) (hw : IsWeight w) (h : IsAIn
 
 (←) previous. (→) `IsAInftyRev`: `ρσ(B)^βω(B) ≤ B₀σ(E∩B)^βω(B)` and `0 < ω(B) < ∞` as `ω dσ ≠ 0` is doubling.
 
+### `forall_ae_le_iff_forall_reverseHolder`
+```lean
+/-- **Reverse Hölder inequalities, with the constant**: (13) holds with the constant `C` if and only
+if the reverse Hölder inequality holds for all `s > 1` with the same constant `C`. -/
+theorem forall_ae_le_iff_forall_reverseHolder (hw : IsWeight w) (C : ℝ≥0) :
+    (∀ (u : Sph d) (δ : ℝ), 0 < δ → ∀ᵐ v ∂(surface d).restrict (cap u δ),
+      surface d (cap u δ) * w v ≤ C * weightMeasure w (cap u δ)) ↔
+    ∀ s : ℝ, 1 < s → ∀ (u : Sph d) (δ : ℝ), 0 < δ →
+      ((surface d (cap u δ))⁻¹ * ∫⁻ v in cap u δ, (w v : ℝ≥0∞) ^ s ∂(surface d)) ^ (1 / s) ≤
+        C * ((surface d (cap u δ))⁻¹ * ∫⁻ v in cap u δ, (w v : ℝ≥0∞) ∂(surface d))
+```
+(→) `ω ≤ Cω(B)/σ(B)` a.e. on `B`. (←) `m = σ(B)⁻¹ω(B)`; for `λ > Cm`, `S = {ω > λ}∩B`: `λ(σ(S)/σ(B))^{1/s} ≤ Cm` for all `s > 1`; if `σ(S) > 0`, `s → ∞` gives `λ ≤ Cm`. So `σ(S) = 0`; countably many `λ`.
+
 ### `isRHInfty_iff_forall_reverseHolder`
 ```lean
 /-- **Reverse Hölder inequalities** (after Definition 3.2): `ω ∈ RH_∞` if and only if the reverse
@@ -86,8 +99,7 @@ theorem isRHInfty_iff_forall_reverseHolder (hw : IsWeight w) :
       ((surface d (cap u δ))⁻¹ * ∫⁻ v in cap u δ, (w v : ℝ≥0∞) ^ s ∂(surface d)) ^ (1 / s) ≤
         C * ((surface d (cap u δ))⁻¹ * ∫⁻ v in cap u δ, (w v : ℝ≥0∞) ∂(surface d))
 ```
-
-(→) `ω ≤ Cω(B)/σ(B)` a.e. on `B`. (←) `m = σ(B)⁻¹ω(B)`; for `λ > Cm`, `S = {ω > λ}∩B`: `λ(σ(S)/σ(B))^{1/s} ≤ Cm` for all `s > 1`; if `σ(S) > 0`, `s → ∞` gives `λ ≤ Cm`. So `σ(S) = 0`; countably many `λ`.
+`exists_congr` and the previous theorem.
 
 ### `IsWeight.isFiniteMeasure`
 ```lean

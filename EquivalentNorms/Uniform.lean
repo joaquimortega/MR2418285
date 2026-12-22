@@ -25,7 +25,7 @@ variable {d : ℕ}
 the set of the `e^{iθ}`, `θ ∈ T`, `log |q(x)|` is at most `log m` times the harmonic measure of
 this set. -/
 theorem log_norm_eval_le (q : ℂ[X]) (h1 : ∀ θ : ℝ, ‖q.eval (Complex.exp (θ * Complex.I))‖ ≤ 1)
-    {T : Set ℝ} (hT : MeasurableSet T) (hTs : T ⊆ Ioo 0 Real.pi) {m : ℝ} (hm : 0 < m) (hm1 : m ≤ 1)
+    {T : Set ℝ} (hT : MeasurableSet T) (hTs : T ⊆ Ioo 0 Real.pi) {m : ℝ}
     (hq : ∀ θ ∈ T, ‖q.eval (Complex.exp (θ * Complex.I))‖ ≤ m) {x : ℝ} (hx : 0 ≤ x) (hx1 : x < 1)
     (hqx : q.eval (x : ℂ) ≠ 0) : Real.log ‖q.eval (x : ℂ)‖ ≤
       (2 * Real.pi)⁻¹ * (∫ θ in T, (1 - x ^ 2) / (1 - 2 * x * Real.cos θ + x ^ 2)) *
@@ -33,7 +33,7 @@ theorem log_norm_eval_le (q : ℂ[X]) (h1 : ∀ θ : ℝ, ‖q.eval (Complex.exp
 
 /-- **The one-dimensional case**: a trigonometric polynomial of degree at most `L` that has its
 maximum modulus at `0` is not small on all of a subset of `(0, r/L)` of positive density. -/
-theorem exists_large_of_isTrig {r η : ℝ} (hr : 0 < r) (hη : 0 < η) : ∃ c : ℝ, 0 < c ∧
+theorem exists_large_of_isTrig {r η : ℝ} (hη : 0 < η) : ∃ c : ℝ, 0 < c ∧
     ∀ L : ℕ, 1 ≤ L → ∀ f : ℝ → ℂ, IsTrig L f → (∀ t, ‖f t‖ ≤ ‖f 0‖) →
       ∀ T ⊆ Ioo 0 (min (r / L) Real.pi), MeasurableSet T → ENNReal.ofReal (η / L) ≤ volume T →
         ∃ t ∈ T, c * ‖f 0‖ ≤ ‖f t‖ := by sorry

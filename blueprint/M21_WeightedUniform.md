@@ -14,13 +14,13 @@ def goodCaps (E : Set (Sph d)) (ε : ℝ) (δ : ℝ≥0) (L : ℕ) : Set (Sph d)
 
 ### `exists_denseBound_goodCaps`
 ```lean
-theorem exists_denseBound_goodCaps (hd : 1 ≤ d) {r : ℝ} (hr : 0 < r) {ρ : ℝ≥0} (hρ : 0 < ρ) :
-    ∃ δ ρ' : ℝ≥0, 0 < δ ∧ 0 < ρ' ∧ ∀ ε : ℝ, 0 < ε → ε ≤ r → ∀ L : ℕ, 1 ≤ L → ∀ E : Set (Sph d),
-      MeasurableSet E → DenseBound (surface d) r ρ L E →
+theorem exists_denseBound_goodCaps (hd : 1 ≤ d) {ρ : ℝ≥0} (hρ : 0 < ρ) :
+    ∃ δ ρ' : ℝ≥0, 0 < δ ∧ 0 < ρ' ∧ ∀ r ε : ℝ, 0 < ε → ε ≤ r → ∀ L : ℕ, 1 ≤ L →
+      ∀ E : Set (Sph d), DenseBound (surface d) r ρ L E →
         DenseBound (surface d) (2 * r) ρ' L (goodCaps E ε δ L)
 ```
 
-Let `D` be the doubling constant of `σ`, `B = cap u (r/L)`. Let `x_i` be a maximal subset of `(E∩B)\E*` with mutual geodesic distances `≥ ε/L` (finite by compactness). `x_i ∉ E*`, so `σ(E∩cap x_i (ε/L)) < δσ(cap x_i (ε/L))`. These caps cover `(E∩B)\E*`; the caps of radius `ε/(2L)` are disjoint and contained in `cap u (2r/L)`. So `σ((E∩B)\E*) ≤ δD∑σ(cap x_i (ε/2L)) ≤ δD²σ(B) ≤ ½ρσ(B)` for `δ = ρ/(2D²)`. So `σ(E*∩cap u (2r/L)) ≥ ½ρσ(B) ≥ ρ/(2D) σ(cap u (2r/L))`. `E*` is open. The paper covers the sphere by the caps and separates good and bad ones; same estimate.
+Let `D` be the doubling constant of `σ`, `B = cap u (r/L)`. Let `x_i` be a maximal subset of `(E∩B)\E*` with mutual geodesic distances `≥ ε/L` (finite by compactness). `x_i ∉ E*`, so `σ(E∩cap x_i (ε/L)) < δσ(cap x_i (ε/L))`. These caps cover `(E∩B)\E*`; the caps of radius `ε/(2L)` are disjoint and contained in `cap u (2r/L)`. So `σ((E∩B)\E*) ≤ δD∑σ(cap x_i (ε/2L)) ≤ δD²σ(B) ≤ ½ρσ(B)` for `δ = ρ/(2D²)`. So `σ(E*∩cap u (2r/L)) ≥ ½ρσ(B) ≥ ρ/(2D) σ(cap u (2r/L))`. `E*` is open. The paper covers the sphere by the caps and separates good and bad ones (its estimate needs a repair, NOTEBOOK 11).
 
 ### `exists_enorm_mul_average_le`
 ```lean
@@ -33,8 +33,8 @@ theorem exists_enorm_mul_average_le (hd : 1 ≤ d) (hw : IsWeight w) (h : IsRHIn
 ```
 
 If `ω dσ = 0`, trivial. It is doubling (`IsRHInfty.isAInfty`). `R ∈ Π_L`, `R ∼ ω_L` (`exists_polynomial_equiv_regDensity`, `p = 1`), `M = QR ∈ Π_{2L}`.
-1. `E*` is dense with constants `(2r,ρ')` at `L`, so `(4r,ρ')` at `2L` (`DenseBound.two_mul`). `exists_iSup_le_of_denseBound`: `‖M‖ ≤ C₁sup_{E*}|M|`, `C₁` independent of `ε`. Let `M ≠ 0`; choose `w ∈ E*` with `|M(w)| ≥ ‖M‖/(2C₁)` (the supremum need not be attained), `w ∈ cap v (ε/L)`, `v` good.
-2. On `cap v (ε/L)`: `|M| ≥ |M(w)|-18·2L·(2ε/L)‖M‖ ≥ ‖M‖/(4C₁)` if `72ε ≤ 1/(4C₁)`, `ε ≤ min(r,1)`.
+1. `E*` is dense with constants `(2r,ρ')` at `L`, so `(4r,ρ')` at `2L` (`DenseBound.two_mul`). `exists_iSup_le_of_denseBound`: `‖M‖ ≤ C₁sup_{E*}|M|`, `C₁` independent of `ε`. Let `M ≠ 0`; choose `y ∈ E*` with `|M(y)| ≥ ‖M‖/(2C₁)` (the supremum need not be attained), `y ∈ cap v (ε/L)`, `v` good.
+2. On `cap v (ε/L)`: `|M| ≥ |M(y)|-18·2L·(2ε/L)‖M‖ ≥ ‖M‖/(4C₁)` for `ε = min(r, 1, 1/(288C₁))`, `C₁ ≥ 1`.
 3. There `|Q|ω_L ≥ c‖M‖`, and `ω_L ∼ ω_L(v)` (`exists_regDensity_le`), so `|Q| ≥ c‖M‖/ω_L(v)`. With `S` the essential supremum over `E`: `c‖M‖ω_L(v)⁻¹ω(E∩cap) ≤ ∫_{E∩cap}|Q|ω dσ ≤ Sσ(cap)`. `A_∞`: `ω(E∩cap) ≥ c(δ)ω(cap) ≥ c(δ,ε)ω(B(v,1/L))`; and `σ(cap) ≤ σ(B(v,1/L))` up to a constant. So `‖M‖ ≤ CS`.
 4. `|Q(u)|ω_L(u) ≤ C|M(u)|`.
 
@@ -48,7 +48,7 @@ theorem corollary3_3 (hd : 1 ≤ d) (hw : IsWeight w) (h : IsRHInfty w) {E : ℕ
       C * essSup (fun u ↦ ‖Q u‖ₑ * w u) ((surface d).restrict (E L))
 ```
 
-`L ≥ 1`: `ω ≤ Cω_L` a.e.: cover the sphere by finitely many caps `cap u_i (1/L)`; on each, a.e., `ω(v) ≤ Cω(cap)/σ(cap) ≤ C'ω_L(v)` (doubling). `L = 0`: `DenseBound.one_of_zero` and `Π_0 ⊆ Π_1` (radius `max` of the constants).
+`L ≥ 1`: `ω ≤ Cω_L` a.e.: cover the sphere by finitely many caps `cap u_i (1/L)`; on each, a.e., `ω(v) ≤ Cω(cap)/σ(cap) ≤ C'ω_L(v)` (doubling). `L = 0`: `DenseBound.one_of_zero` and `Π_0 ⊆ Π_1` : apply the core at `L = 1` with `(4, ρ)`, and for `L ≥ 1` with `(r, ρ)`; `C` is the maximum.
 
 ### `corollary3_3_sup`
 ```lean

@@ -22,7 +22,7 @@ theorem exists_lintegral_le_add_tsum (hd : 1 ≤ d) {r : ℝ} (hr : 0 < r) {ρ :
 depends only on `δ` and the dimension. The projections `P_ℓ` on the spherical harmonics of degree
 `ℓ` are given by their characteristic property. -/
 theorem corollary1_1 (hd : 1 ≤ d) {δ : ℝ} (hδ : 0 < δ) : ∃ C : ℝ≥0, ∀ L : ℕ, 1 ≤ L →
-    ∀ E : Set (Sph d), MeasurableSet E →
+    ∀ E : Set (Sph d),
       (∀ x : EuclideanSpace ℝ (Fin (d + 1)), ‖x‖ = 1 - 1 / (L : ℝ) → δ ≤ harmonicMeasure x E) →
         ∀ (f : Lp ℂ 2 (surface d)) (P : ℕ → Lp ℂ 2 (surface d)),
           (∀ l, P l ∈ harmonicL2 d l ∧ f - P l ∈ (harmonicL2 d l)ᗮ) →

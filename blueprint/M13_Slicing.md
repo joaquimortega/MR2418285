@@ -1,9 +1,9 @@
 # M13 Slicing — `EquivalentNorms/Slicing.lean`
 Depends on: M01, M04 (rotations), M13a. Paper: proof of Theorem 3.1, "there is a great circle through N such that…".
 
-Private preparation. `W = EuclideanSpace ℝ (Fin d)` with a linear isometry `ι : W → E` onto `z^⊥`; `e(w) = cos‖w‖ z + sinc‖w‖ ι w` (`Real.sinc`).
+Private preparation. `W = EuclideanSpace ℝ (Fin d)` with a linear isometry `ι : W → 𝔼 d` onto `z^⊥`; `e(w) = cos‖w‖ z + sinc‖w‖ ι w` (`Real.sinc`).
 (i) `e` is Lipschitz with constant `4`: `cos‖w‖` is 1-Lipschitz; for `b = ‖w'‖ ≤ a = ‖w‖`, `|sinc(a)w - sinc(b)w'| ≤ |w-w'| + |sinc a - sinc b| b` and `|sinc'(t)| ≤ 2/t`, so `|sinc a - sinc b| b ≤ 2(a-b)`.
-(ii) **Claim.** There is `C = C(d)` such that for `A ⊆ {v | geoDist z v ≤ δ}`, `δ ≤ π`, `σ(A) ≤ C vol_d(e⁻¹(A) ∩ closedBall 0 δ)`. By the definition of `toSphere`, `σ(A) = (d+1) vol_{d+1}((0,1)·A)`. The map `F(t,w) = t e(w)` on `(0,1) × closedBall 0 δ` is Lipschitz (constant `5` or so; `‖e(w)‖ = 1`) and `(0,1)·A ⊆ F((0,1) × (e⁻¹A ∩ closedBall 0 δ))`, as `v = e(θb)`, `θ = geoDist z v` (`exists_isONPair`). Compare with Hausdorff measure in dimension `d+1`: `LipschitzOnWith.hausdorffMeasure_image_le`; the Hausdorff measures are multiples of Lebesgue measure (`isAddHaarMeasure_hausdorffMeasure`, `Measure.isAddHaarMeasure_eq_smul`).
+(ii) **Claim.** There is `C = C(d)` such that for measurable `A ⊆ {v | geoDist z v ≤ δ}`, `δ ≤ π`, `σ(A) ≤ C vol_d(e⁻¹(A) ∩ closedBall 0 δ)`. By the definition of `toSphere`, `σ(A) = (d+1) vol_{d+1}((0,1)·A)`. The map `F(t,w) = t e(w)` on `(0,1) × closedBall 0 δ` is Lipschitz (constant `5` or so; `‖e(w)‖ = 1`) and `(0,1)·A ⊆ F((0,1) × (e⁻¹A ∩ closedBall 0 δ))`, as `v = e(θb)`, `θ = geoDist z v` (`exists_isONPair`). Compare with Hausdorff measure in dimension `d+1`: `LipschitzOnWith.hausdorffMeasure_image_le`; the Hausdorff measures are multiples of Lebesgue measure (`isAddHaarMeasure_hausdorffMeasure`, `Measure.isAddLeftInvariant_eq_smul`).
 
 ### `exists_direction`
 ```lean
@@ -15,7 +15,7 @@ theorem exists_direction (hd : 1 ≤ d) : ∃ c : ℝ, 0 < c ∧ ∀ (z : Sph d)
         ENNReal.ofReal (c * η * δ) ≤ volume {t ∈ Ioo 0 δ | rot h t z ∈ E}
 ```
 
-`A = E ∩ cap z δ`, `G = e⁻¹(A) ∩ closedBall 0 δ`. `ηcδ^d ≤ ησ(cap z δ) ≤ σ(A) ≤ C vol_d(G)`. Polar coordinates in `W` (`d ≥ 1`; `Measure.measurePreserving_homeomorphUnitSphereProd`): `vol_d(G) = ∫_{S(W)}∫_{(0,δ]} 1_G(tω)t^{d-1}dt dω ≤ δ^{d-1}∫_{S(W)}|T_ω|dω`, `T_ω = {t ∈ (0,δ) | e(tω) ∈ E}`. So some `ω` has `|T_ω| ≥ c'ηδ` (`exists_lintegral_le` or by contradiction). `e(tω) = cos t z + sin t ιω = rot h t z` with `b = ιω`.
+`A = E ∩ cap z δ`, `G = e⁻¹(A) ∩ closedBall 0 δ`. (`σ(cap z δ) ≥ cδ^d` from `ball z (δ/2) ⊆ cap z δ`, `δ/2 ≤ 2`.) `ηcδ^d ≤ ησ(cap z δ) ≤ σ(A) ≤ C vol_d(G)`. Polar coordinates in `W` (`d ≥ 1`; `Measure.measurePreserving_homeomorphUnitSphereProd`): `vol_d(G) = ∫_{S(W)}∫_{(0,δ]} 1_G(tω)t^{d-1}dt dω ≤ δ^{d-1}∫_{S(W)}|T_ω|dω`, `T_ω = {t ∈ (0,δ) | e(tω) ∈ E}`. So some `ω` has `|T_ω| ≥ c'ηδ` (`exists_laverage_le` for `toSphere` of `W`, finite and not zero as `d ≥ 1`). `e(tω) = cos t z + sin t ιω = rot h t z` with `b = ιω`.
 
 ### `exists_surface_cap_diff_le`
 ```lean

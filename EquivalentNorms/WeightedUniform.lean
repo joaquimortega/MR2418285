@@ -29,9 +29,9 @@ least `δ`. If `E` is relatively dense, so is `E*`, with constants that do not d
 def goodCaps (E : Set (Sph d)) (ε : ℝ) (δ : ℝ≥0) (L : ℕ) : Set (Sph d) :=
   ⋃ v ∈ {v : Sph d | δ * surface d (cap v (ε / L)) ≤ surface d (E ∩ cap v (ε / L))}, cap v (ε / L)
 
-theorem exists_denseBound_goodCaps (hd : 1 ≤ d) {r : ℝ} (hr : 0 < r) {ρ : ℝ≥0} (hρ : 0 < ρ) :
-    ∃ δ ρ' : ℝ≥0, 0 < δ ∧ 0 < ρ' ∧ ∀ ε : ℝ, 0 < ε → ε ≤ r → ∀ L : ℕ, 1 ≤ L → ∀ E : Set (Sph d),
-      MeasurableSet E → DenseBound (surface d) r ρ L E →
+theorem exists_denseBound_goodCaps (hd : 1 ≤ d) {ρ : ℝ≥0} (hρ : 0 < ρ) :
+    ∃ δ ρ' : ℝ≥0, 0 < δ ∧ 0 < ρ' ∧ ∀ r ε : ℝ, 0 < ε → ε ≤ r → ∀ L : ℕ, 1 ≤ L →
+      ∀ E : Set (Sph d), DenseBound (surface d) r ρ L E →
         DenseBound (surface d) (2 * r) ρ' L (goodCaps E ε δ L) := by sorry
 
 /-- The core of Corollary 3.3: the average of `ω` at the scale `1/L` in place of `ω`. -/

@@ -27,20 +27,20 @@ theorem norm_smul_sub_sq (s : ℝ) (z u : Sph d) :
 
 /-- **Lemma 1.7**, first half, for one set and one degree. -/
 theorem exists_le_harmonicMeasure (hd : 1 ≤ d) {r : ℝ} (hr : 0 < r) {ρ : ℝ≥0} (hρ : 0 < ρ) :
-    ∃ α : ℝ, 0 < α ∧ ∀ L : ℕ, 1 ≤ L → ∀ E : Set (Sph d), MeasurableSet E →
+    ∃ α : ℝ, 0 < α ∧ ∀ L : ℕ, 1 ≤ L → ∀ E : Set (Sph d),
       DenseBound (surface d) r ρ L E → ∀ x : EuclideanSpace ℝ (Fin (d + 1)),
         ‖x‖ = 1 - 1 / (L : ℝ) → α ≤ harmonicMeasure x E := by sorry
 
 /-- **Lemma 1.7**, second half, for one set and one degree: `r` and `ρ` depend only on `d` and
 `α`. -/
 theorem exists_denseBound_of_le_harmonicMeasure (hd : 1 ≤ d) {α : ℝ} (hα : 0 < α) :
-    ∃ r : ℝ, 0 < r ∧ ∃ ρ : ℝ≥0, 0 < ρ ∧ ∀ L : ℕ, 1 ≤ L → ∀ E : Set (Sph d), MeasurableSet E →
+    ∃ r : ℝ, 0 < r ∧ ∃ ρ : ℝ≥0, 0 < ρ ∧ ∀ L : ℕ, 1 ≤ L → ∀ E : Set (Sph d),
       (∀ x : EuclideanSpace ℝ (Fin (d + 1)), ‖x‖ = 1 - 1 / (L : ℝ) → α ≤ harmonicMeasure x E) →
         DenseBound (surface d) r ρ L E := by sorry
 
 /-- **Lemma 1.7.** A sequence of sets is relatively dense, for `L ≥ 1`, if and only if the harmonic
 measures `h_x(E_L)`, `|x| = 1 - 1/L`, are bounded below. -/
-theorem lemma1_7 (hd : 1 ≤ d) {E : ℕ → Set (Sph d)} (hE : ∀ L, MeasurableSet (E L)) :
+theorem lemma1_7 (hd : 1 ≤ d) {E : ℕ → Set (Sph d)} :
     (∃ r : ℝ, 0 < r ∧ ∃ ρ : ℝ≥0, 0 < ρ ∧ ∀ L, 1 ≤ L → DenseBound (surface d) r ρ L (E L)) ↔
       ∃ α : ℝ, 0 < α ∧ ∀ L : ℕ, 1 ≤ L → ∀ x : EuclideanSpace ℝ (Fin (d + 1)),
         ‖x‖ = 1 - 1 / (L : ℝ) → α ≤ harmonicMeasure x (E L) := by sorry

@@ -29,11 +29,12 @@ variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [BorelSpace X]
 /-- One step of the iteration: a set `U` that is open and of small `ν`-measure is contained in an
 open set `U'` which is not much larger for `ν`, and larger by a fixed factor for `ω`. -/
 theorem exists_isOpen_enlargement (D : ℝ≥0) {α β : ℝ≥0} (hα : 0 < α) (hβ : β < 1) :
-    ∃ (a : ℕ) (q : ℝ≥0), q < 1 ∧ ∀ (ν ω : Measure X) [IsFiniteMeasure ν] [IsFiniteMeasure ω],
+    ∃ (a : ℕ) (q : ℝ≥0), 0 < a ∧ q < 1 ∧
+      ∀ (ν ω : Measure X) [IsFiniteMeasure ν] [IsFiniteMeasure ω],
       MDoubling D ν → MDoubling D ω →
       (∀ (u : X) (r : ℝ), 0 < r → ∀ E ⊆ ball u r, MeasurableSet E →
         ν E ≤ α * ν (ball u r) → ω E ≤ β * ω (ball u r)) →
-      ∀ (u : X) (r R : ℝ), 0 < r → r ≤ R → R ≤ 2 * r → ∀ U ⊆ ball u R, IsOpen U → ∀ j : ℕ,
+      ∀ (u : X) (r R : ℝ), 0 < r → R ≤ 2 * r → ∀ U ⊆ ball u R, IsOpen U → ∀ j : ℕ,
         (2 : ℝ≥0∞) ^ (a * (j + 1)) * ν U < ν (ball u r) →
         ∃ U', IsOpen U' ∧ U ⊆ U' ∧ U' ⊆ ball u (R + 2⁻¹ ^ (j + 1) * r) ∧
           ν U' ≤ 2 ^ a * ν U ∧ ω U ≤ q * ω U' := by sorry

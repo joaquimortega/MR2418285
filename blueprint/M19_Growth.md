@@ -5,7 +5,7 @@ Depends on: M01, M02. Paper: (4).
 ### `exists_growth`
 ```lean
 /-- **Inequality (4)**: for a doubling measure and `0 < r' ≤ r ≤ π`,
-`(r/r')^γ' ≲ μ(B(u, r)) / μ(B(u, r')) ≲ (r/r')^γ` with constants that depend only on the doubling
+`(r/r')^{1/γ} ≲ μ(B(u, r)) / μ(B(u, r')) ≲ (r/r')^γ` with constants that depend only on the doubling
 constant. -/
 theorem exists_growth (hd : 1 ≤ d) (D : ℝ≥0) : ∃ (A : ℝ≥0) (γ : ℝ), 0 < γ ∧
     ∀ (μ : Measure (Sph d)) [IsFiniteMeasure μ], IsDoubling D μ → ∀ (u : Sph d) (r r' : ℝ),
