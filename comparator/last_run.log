@@ -1,29 +1,29 @@
 Resolving dependencies
 Building EquivalentNormsChallenge
 ⚠ [18399/18401] Replayed EquivalentNormsChallenge
-warning: EquivalentNormsChallenge.lean:227:8: declaration uses `sorry`
-warning: EquivalentNormsChallenge.lean:235:8: declaration uses `sorry`
-warning: EquivalentNormsChallenge.lean:262:8: declaration uses `sorry`
-warning: EquivalentNormsChallenge.lean:291:8: declaration uses `sorry`
-warning: EquivalentNormsChallenge.lean:319:8: declaration uses `sorry`
-warning: EquivalentNormsChallenge.lean:348:8: declaration uses `sorry`
-warning: EquivalentNormsChallenge.lean:377:8: declaration uses `sorry`
-warning: EquivalentNormsChallenge.lean:407:8: declaration uses `sorry`
-warning: EquivalentNormsChallenge.lean:414:8: declaration uses `sorry`
-warning: EquivalentNormsChallenge.lean:442:8: declaration uses `sorry`
-warning: EquivalentNormsChallenge.lean:447:8: declaration uses `sorry`
-warning: EquivalentNormsChallenge.lean:452:8: declaration uses `sorry`
-warning: EquivalentNormsChallenge.lean:460:8: declaration uses `sorry`
-warning: EquivalentNormsChallenge.lean:490:8: declaration uses `sorry`
-warning: EquivalentNormsChallenge.lean:498:8: declaration uses `sorry`
-warning: EquivalentNormsChallenge.lean:528:8: declaration uses `sorry`
-warning: EquivalentNormsChallenge.lean:534:8: declaration uses `sorry`
-warning: EquivalentNormsChallenge.lean:541:8: declaration uses `sorry`
-warning: EquivalentNormsChallenge.lean:549:8: declaration uses `sorry`
+warning: EquivalentNormsChallenge.lean:229:8: declaration uses `sorry`
+warning: EquivalentNormsChallenge.lean:237:8: declaration uses `sorry`
+warning: EquivalentNormsChallenge.lean:264:8: declaration uses `sorry`
+warning: EquivalentNormsChallenge.lean:293:8: declaration uses `sorry`
+warning: EquivalentNormsChallenge.lean:321:8: declaration uses `sorry`
+warning: EquivalentNormsChallenge.lean:350:8: declaration uses `sorry`
+warning: EquivalentNormsChallenge.lean:379:8: declaration uses `sorry`
+warning: EquivalentNormsChallenge.lean:409:8: declaration uses `sorry`
+warning: EquivalentNormsChallenge.lean:416:8: declaration uses `sorry`
+warning: EquivalentNormsChallenge.lean:444:8: declaration uses `sorry`
+warning: EquivalentNormsChallenge.lean:449:8: declaration uses `sorry`
+warning: EquivalentNormsChallenge.lean:454:8: declaration uses `sorry`
+warning: EquivalentNormsChallenge.lean:462:8: declaration uses `sorry`
+warning: EquivalentNormsChallenge.lean:492:8: declaration uses `sorry`
+warning: EquivalentNormsChallenge.lean:500:8: declaration uses `sorry`
+warning: EquivalentNormsChallenge.lean:530:8: declaration uses `sorry`
+warning: EquivalentNormsChallenge.lean:536:8: declaration uses `sorry`
+warning: EquivalentNormsChallenge.lean:543:8: declaration uses `sorry`
+warning: EquivalentNormsChallenge.lean:551:8: declaration uses `sorry`
 Build completed successfully (18401 jobs).
 Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, ENS.theorem1_5, ENS.isLogvinenkoSereda_congr, ENS.theorem_introduction, ENS.isLogvinenkoSereda_weightMeasure_iff, ENS.lemma1_7, ENS.corollary1_1, ENS.proposition2_1, ENS.proposition2_2, ENS.exists_growth, ENS.growth_printed_false, ENS.theorem3_1, ENS.theorem3_1_converse_false, ENS.corollary3_3, ENS.corollary3_3_sup, ENS.isAInfty_iff_isAInftyRev, ENS.IsRHInfty.isAInfty, ENS.isRHInfty_iff_forall_reverseHolder, ENS.isRelDense_weightMeasure_iff, ENS.exists_abs_eval_cos_jacobiPoly_le, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from EquivalentNormsChallenge
 Building EquivalentNormsSolution
-Build completed successfully (19754 jobs).
+Build completed successfully (19786 jobs).
 Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, ENS.theorem1_5, ENS.isLogvinenkoSereda_congr, ENS.theorem_introduction, ENS.isLogvinenkoSereda_weightMeasure_iff, ENS.lemma1_7, ENS.corollary1_1, ENS.proposition2_1, ENS.proposition2_2, ENS.exists_growth, ENS.growth_printed_false, ENS.theorem3_1, ENS.theorem3_1_converse_false, ENS.corollary3_3, ENS.corollary3_3_sup, ENS.isAInfty_iff_isAInftyRev, ENS.IsRHInfty.isAInfty, ENS.isRHInfty_iff_forall_reverseHolder, ENS.isRelDense_weightMeasure_iff, ENS.exists_abs_eval_cos_jacobiPoly_le, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from EquivalentNormsSolution
 Running Lean default kernel on solution
 Lean default kernel accepts the solution
