@@ -7,9 +7,27 @@ module
 
 public import EquivalentNorms.Slicing
 public import Mathlib.Analysis.Complex.JensenFormula
+public import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
 
 /-!
 # The uniform norm (M14): Theorem 3.1 and the remark after it
+
+J. Marzo, J. Ortega-Cerdà, *Equivalent norms for polynomials on the sphere*, Theorem 3.1.
+Relatively dense sequences are `L^∞`-Logvinenko–Sereda.
+
+## Main results
+
+* `ENS.log_norm_eval_le`: inequality (14), the two-constants theorem for a polynomial in the disc.
+* `ENS.exists_large_of_isTrig`: the one-dimensional case, for trigonometric polynomials.
+* `ENS.exists_iSup_le_of_denseBound`, `ENS.theorem3_1`: Theorem 3.1.
+* `ENS.theorem3_1_converse_false`: the converse of Theorem 3.1 is false.
+
+## Proof
+
+Inequality (14) follows from the Poisson–Jensen formula. In dimension one it is applied at the point
+`x = 1 - 1 / (16 L)` of the disc, where the polynomial is still large by Bernstein's inequality. In
+higher dimensions one restricts the polynomial to a great circle through a maximum point along which
+`E` has positive density.
 
 ## Implementation notes
 
@@ -55,15 +73,7 @@ private theorem log_norm_canonicalFactor_nonneg {a w : ℂ} (ha : ‖a‖ < 1) (
   refine Real.log_nonneg ?_
   simp only [Complex.canonicalFactor, Complex.ofReal_one, one_pow, one_mul, norm_div]
   rw [one_le_div hpos]
-  refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
-  have key : ‖1 - conj a * w‖ ^ 2 - ‖w - a‖ ^ 2 = (1 - ‖a‖ ^ 2) * (1 - ‖w‖ ^ 2) := by
-    simp only [Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.sub_im,
-      Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im, Complex.one_re,
-      Complex.one_im]
-    ring
-  have h1 : 0 ≤ 1 - ‖a‖ ^ 2 := by nlinarith [norm_nonneg a]
-  have h2 : 0 ≤ 1 - ‖w‖ ^ 2 := by nlinarith [norm_nonneg w]
-  nlinarith [mul_nonneg h1 h2]
+  exact (TauCeti.norm_sub_lt_norm_one_sub_conj_mul_of_norm_lt_one hw ha).le
 
 /-- Poisson–Jensen for a polynomial: the zeros only decrease `log |q|`. -/
 private theorem log_norm_eval_le_circleAverage (q : ℂ[X]) {w : ℂ} (hw : ‖w‖ < 1)
@@ -146,27 +156,13 @@ theorem log_norm_eval_le (q : ℂ[X]) (h1 : ∀ θ : ℝ, ‖q.eval (Complex.exp
     rw [he]
     exact h1 θ
 
-/-- **The one-dimensional case**: a trigonometric polynomial of degree at most `L` that has its
-maximum modulus at `0` is not small on all of a subset of `(0, r/L)` of positive density. -/
-theorem exists_large_of_isTrig {r η : ℝ} (hη : 0 < η) : ∃ c : ℝ, 0 < c ∧
-    ∀ L : ℕ, 1 ≤ L → ∀ f : ℝ → ℂ, IsTrig L f → (∀ t, ‖f t‖ ≤ ‖f 0‖) →
-      ∀ T ⊆ Ioo 0 (min (r / L) Real.pi), MeasurableSet T → ENNReal.ofReal (η / L) ≤ volume T →
-        ∃ t ∈ T, c * ‖f 0‖ ≤ ‖f t‖ := by
-  set α : ℝ := (2 * Real.pi)⁻¹ * (η / (16 * (1 / 256 + r ^ 2)))
-  have hα0 : 0 < α := by
-    have := Real.pi_pos
-    positivity
-  refine ⟨Real.exp (-1 / α), Real.exp_pos _, fun L hL f hf hmax T hTsub hT hvol ↦ ?_⟩
-  have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast hL
-  have hL0 : (0 : ℝ) < L := by linarith
-  have hTne : T.Nonempty := by
-    refine nonempty_of_measure_ne_zero (μ := volume) fun h0 ↦ ?_
-    rw [h0, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at hvol
-    exact absurd hvol (not_le.2 (div_pos hη hL0))
-  rcases eq_or_ne (f 0) 0 with h0 | h0
-  · obtain ⟨t, ht⟩ := hTne
-    exact ⟨t, ht, by simp [h0]⟩
-  by_contra! hsmall
+/-- Normalisation of a trigonometric polynomial that has its maximum modulus at `0`: its modulus is
+`‖f 0‖` times that of a polynomial `p` of degree at most `2 L` with `p 1 = 1` and `‖p‖ ≤ 1` on the
+unit circle. -/
+private lemma exists_normalized_polynomial {L : ℕ} {f : ℝ → ℂ} (hf : IsTrig L f)
+    (hmax : ∀ t, ‖f t‖ ≤ ‖f 0‖) (h0 : f 0 ≠ 0) :
+    ∃ p : ℂ[X], p.natDegree ≤ 2 * L ∧ p.eval 1 = 1 ∧ (∀ z : ℂ, ‖z‖ = 1 → ‖p.eval z‖ ≤ 1) ∧
+      ∀ t : ℝ, ‖f t‖ = ‖f 0‖ * ‖p.eval (Complex.exp (t * Complex.I))‖ := by
   obtain ⟨q, hqdeg, hfq⟩ := hf
   have hnorm : ∀ t : ℝ, ‖f t‖ = ‖q.eval (Complex.exp (t * Complex.I))‖ := by
     intro t
@@ -182,53 +178,58 @@ theorem exists_large_of_isTrig {r η : ℝ} (hη : 0 < η) : ∃ c : ℝ, 0 < c 
   have hpeval : ∀ z, ‖p.eval z‖ = ‖q.eval z‖ / ‖f 0‖ := by
     intro z
     rw [hp, Polynomial.eval_mul, Polynomial.eval_C, norm_mul, norm_inv, inv_mul_eq_div]
-  have hpcirc : ∀ z : ℂ, ‖z‖ = 1 → ‖p.eval z‖ ≤ 1 := by
-    intro z hz
-    have hz' : Complex.exp (z.arg * Complex.I) = z := by
+  refine ⟨p, (Polynomial.natDegree_C_mul_le _ _).trans hqdeg, ?_, fun z hz ↦ ?_, fun t ↦ ?_⟩
+  · rw [hp, Polynomial.eval_mul, Polynomial.eval_C, hq1, inv_mul_cancel₀ h0]
+  · have hz' : Complex.exp (z.arg * Complex.I) = z := by
       simpa [hz] using Complex.norm_mul_exp_arg_mul_I z
     rw [hpeval, div_le_one hn0, ← hz', ← hnorm]
     exact hmax _
-  have hpdeg : p.natDegree ≤ 2 * L := (Polynomial.natDegree_C_mul_le _ _).trans hqdeg
+  · rw [hpeval, mul_div_cancel₀ _ hn0.ne', hnorm]
+
+private lemma one_sub_one_div_mem_Ico {L : ℕ} (hL : 1 ≤ L) :
+    1 - 1 / (16 * (L : ℝ)) ∈ Ico (0 : ℝ) 1 := by
+  have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast hL
+  have h1 : 1 / (16 * (L : ℝ)) ≤ 1 / 16 :=
+    one_div_le_one_div_of_le (by norm_num) (by linarith)
+  have h2 : 0 < 1 / (16 * (L : ℝ)) := by positivity
+  exact ⟨by linarith, by linarith⟩
+
+/-- By Bernstein's inequality, a polynomial of degree at most `2 L` with `p 1 = 1` and `‖p‖ ≤ 1` on
+the unit circle has modulus at least `1 / 2` at `1 - 1 / (16 L)`. -/
+private lemma half_le_norm_eval {p : ℂ[X]} {L : ℕ} (hL : 1 ≤ L) (hpdeg : p.natDegree ≤ 2 * L)
+    (hp1 : p.eval 1 = 1) (hpcirc : ∀ z : ℂ, ‖z‖ = 1 → ‖p.eval z‖ ≤ 1) :
+    1 / 2 ≤ ‖p.eval ((1 - 1 / (16 * L) : ℝ) : ℂ)‖ := by
   set x : ℝ := 1 - 1 / (16 * L) with hx
-  have hx16 : 1 / (16 * (L : ℝ)) ≤ 1 / 16 := by
-    refine one_div_le_one_div_of_le (by norm_num) ?_
-    linarith
-  have hxpos : 0 < 1 / (16 * (L : ℝ)) := by positivity
-  have hx0 : 0 ≤ x := by linarith
-  have hx1 : x < 1 := by linarith
-  have hhalf : 1 / 2 ≤ ‖p.eval (x : ℂ)‖ := by
-    have hmv := (convex_closedBall (0 : ℂ) 1).norm_image_sub_le_of_norm_hasDerivWithin_le
-      (f := fun z ↦ p.eval z) (f' := fun z ↦ p.derivative.eval z) (C := 8 * L * 1)
-      (x := 1) (y := (x : ℂ)) (fun z _ ↦ (p.hasDerivAt z).hasDerivWithinAt)
-      (fun z hz ↦ norm_eval_derivative_le hpdeg hpcirc (by simpa using hz))
-      (by simp) (by simpa [abs_of_nonneg hx0] using hx1.le)
-    have h1 : p.eval 1 = 1 := by
-      rw [hp, Polynomial.eval_mul, Polynomial.eval_C, hq1, inv_mul_cancel₀ h0]
-    have h2 : ‖(x : ℂ) - 1‖ = 1 / (16 * L) := by
-      rw [← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs,
-        abs_of_nonpos (by linarith), hx]
-      ring
-    have h3 : 8 * (L : ℝ) * 1 * (1 / (16 * L)) = 1 / 2 := by
-      field_simp
-      ring
-    rw [h1, h2, h3] at hmv
-    have h4 := norm_sub_norm_le (1 : ℂ) (p.eval (x : ℂ))
-    rw [norm_one, norm_sub_rev] at h4
-    linarith
-  have hpx : p.eval (x : ℂ) ≠ 0 := by
-    intro h
-    rw [h, norm_zero] at hhalf
-    norm_num at hhalf
-  have hTπ : T ⊆ Ioo 0 Real.pi := fun θ hθ ↦
-    ⟨(hTsub hθ).1, (hTsub hθ).2.trans_le (min_le_right _ _)⟩
-  have hlog := log_norm_eval_le p (fun θ ↦ hpcirc _ (Complex.norm_exp_ofReal_mul_I θ)) hT hTπ
-    (m := Real.exp (-1 / α)) (fun θ hθ ↦ by
-      rw [hpeval, ← hnorm, div_le_iff₀ hn0]
-      exact (hsmall θ hθ).le) hx0 hx1 hpx
-  rw [Real.log_exp] at hlog
+  obtain ⟨hx0, hx1⟩ : x ∈ Ico (0 : ℝ) 1 := one_sub_one_div_mem_Ico hL
+  have hmv := (convex_closedBall (0 : ℂ) 1).norm_image_sub_le_of_norm_hasDerivWithin_le
+    (f := fun z ↦ p.eval z) (f' := fun z ↦ p.derivative.eval z) (C := 8 * L * 1)
+    (x := 1) (y := (x : ℂ)) (fun z _ ↦ (p.hasDerivAt z).hasDerivWithinAt)
+    (fun z hz ↦ norm_eval_derivative_le hpdeg hpcirc (by simpa using hz))
+    (by simp) (by simpa [abs_of_nonneg hx0] using hx1.le)
+  have h2 : ‖(x : ℂ) - 1‖ = 1 / (16 * L) := by
+    rw [← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_nonpos (by linarith), hx]
+    ring
+  have h3 : 8 * (L : ℝ) * 1 * (1 / (16 * L)) = 1 / 2 := by
+    field_simp
+    ring
+  rw [hp1, h2, h3] at hmv
+  have h4 := norm_sub_norm_le (1 : ℂ) (p.eval (x : ℂ))
+  rw [norm_one, norm_sub_rev] at h4
+  linarith
+
+/-- The harmonic measure at `1 - 1 / (16 L)` of a subset of `(0, r / L)` of length at least `η / L`
+is bounded below independently of `L`. -/
+private lemma le_integral_poisson {r η : ℝ} (hη : 0 < η) {L : ℕ} (hL : 1 ≤ L) {T : Set ℝ}
+    (hTsub : T ⊆ Ioo 0 (min (r / L) Real.pi)) (hT : MeasurableSet T)
+    (hvol : ENNReal.ofReal (η / L) ≤ volume T) {x : ℝ} (hx : x = 1 - 1 / (16 * L)) :
+    η / (16 * (1 / 256 + r ^ 2)) ≤
+      ∫ θ in T, (1 - x ^ 2) / (1 - 2 * x * Real.cos θ + x ^ 2) := by
+  obtain ⟨hx0, hx1⟩ : x ∈ Ico (0 : ℝ) 1 := hx ▸ one_sub_one_div_mem_Ico hL
   set P : ℝ → ℝ := fun θ ↦ (1 - x ^ 2) / (1 - 2 * x * Real.cos θ + x ^ 2)
   have hPc : Continuous P := continuous_const.div (by fun_prop)
     fun θ ↦ (poisson_den_pos hx0 hx1 θ).ne'
+  have hTπ : T ⊆ Ioo 0 Real.pi := hTsub.trans (Ioo_subset_Ioo_right (min_le_right _ _))
   set k : ℝ := L / (16 * (1 / 256 + r ^ 2)) with hk
   have hk0 : 0 ≤ k := by positivity
   have hkP : ∀ θ ∈ T, k ≤ P θ := by
@@ -254,24 +255,71 @@ theorem exists_large_of_isTrig {r η : ℝ} (hη : 0 < η) : ∃ c : ℝ, 0 < c 
   have hvol' : η / L ≤ volume.real T := (ENNReal.ofReal_le_iff_le_toReal hTfin).1 hvol
   have hPint : IntegrableOn P T :=
     (hPc.integrableOn_Icc (a := 0) (b := Real.pi)).mono_set (hTπ.trans Ioo_subset_Icc_self)
-  have hint : η / (16 * (1 / 256 + r ^ 2)) ≤ ∫ θ in T, P θ := by
-    have h1 : ∫ _ in T, k ≤ ∫ θ in T, P θ :=
-      setIntegral_mono_on (integrableOn_const hTfin) hPint hT hkP
-    rw [setIntegral_const, smul_eq_mul] at h1
-    refine le_trans (le_of_eq ?_) ((mul_le_mul_of_nonneg_right hvol' hk0).trans h1)
-    rw [hk]
-    field_simp
-  have hαI : α ≤ (2 * Real.pi)⁻¹ * ∫ θ in T, P θ := by
+  have h1 : ∫ _ in T, k ≤ ∫ θ in T, P θ :=
+    setIntegral_mono_on (integrableOn_const hTfin) hPint hT hkP
+  rw [setIntegral_const, smul_eq_mul] at h1
+  refine le_trans (le_of_eq ?_) ((mul_le_mul_of_nonneg_right hvol' hk0).trans h1)
+  rw [hk]
+  field_simp
+
+/-- **The one-dimensional case**: a trigonometric polynomial of degree at most `L` that has its
+maximum modulus at `0` is not small on all of a subset of `(0, r/L)` of positive density. -/
+theorem exists_large_of_isTrig {r η : ℝ} (hη : 0 < η) : ∃ c : ℝ, 0 < c ∧
+    ∀ L : ℕ, 1 ≤ L → ∀ f : ℝ → ℂ, IsTrig L f → (∀ t, ‖f t‖ ≤ ‖f 0‖) →
+      ∀ T ⊆ Ioo 0 (min (r / L) Real.pi), MeasurableSet T → ENNReal.ofReal (η / L) ≤ volume T →
+        ∃ t ∈ T, c * ‖f 0‖ ≤ ‖f t‖ := by
+  set α : ℝ := (2 * Real.pi)⁻¹ * (η / (16 * (1 / 256 + r ^ 2)))
+  have hα0 : 0 < α := by
     have := Real.pi_pos
-    exact mul_le_mul_of_nonneg_left hint (by positivity)
-  have hfin : ((2 * Real.pi)⁻¹ * ∫ θ in T, P θ) * (-1 / α) ≤ -1 := by
-    have h1 := mul_le_mul_of_nonpos_right hαI
-      (div_nonpos_of_nonpos_of_nonneg (by norm_num : (-1 : ℝ) ≤ 0) hα0.le)
-    rwa [mul_div_cancel₀ _ hα0.ne'] at h1
+    positivity
+  refine ⟨Real.exp (-1 / α), Real.exp_pos _, fun L hL f hf hmax T hTsub hT hvol ↦ ?_⟩
+  have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast hL
+  have hL0 : (0 : ℝ) < L := by linarith
+  have hTne : T.Nonempty := by
+    refine nonempty_of_measure_ne_zero (μ := volume) fun h0 ↦ ?_
+    rw [h0, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at hvol
+    exact absurd hvol (not_le.2 (div_pos hη hL0))
+  rcases eq_or_ne (f 0) 0 with h0 | h0
+  · obtain ⟨t, ht⟩ := hTne
+    exact ⟨t, ht, by simp [h0]⟩
+  by_contra! hsmall
+  have hn0 : 0 < ‖f 0‖ := norm_pos_iff.2 h0
+  obtain ⟨p, hpdeg, hp1, hpcirc, hnorm⟩ := exists_normalized_polynomial hf hmax h0
+  have hhalf := half_le_norm_eval hL hpdeg hp1 hpcirc
+  set x : ℝ := 1 - 1 / (16 * L) with hx
+  obtain ⟨hx0, hx1⟩ : x ∈ Ico (0 : ℝ) 1 := one_sub_one_div_mem_Ico hL
+  have hpx : p.eval (x : ℂ) ≠ 0 := by
+    intro h
+    rw [h, norm_zero] at hhalf
+    norm_num at hhalf
+  have hTπ : T ⊆ Ioo 0 Real.pi := hTsub.trans (Ioo_subset_Ioo_right (min_le_right _ _))
+  have hlog := log_norm_eval_le p (fun θ ↦ hpcirc _ (Complex.norm_exp_ofReal_mul_I θ)) hT hTπ
+    (m := Real.exp (-1 / α)) (fun θ hθ ↦ by
+      refine le_of_mul_le_mul_left ?_ hn0
+      rw [← hnorm, mul_comm]
+      exact (hsmall θ hθ).le) hx0 hx1 hpx
+  rw [Real.log_exp] at hlog
+  have hαI : α ≤ (2 * Real.pi)⁻¹ *
+      ∫ θ in T, (1 - x ^ 2) / (1 - 2 * x * Real.cos θ + x ^ 2) := by
+    have := Real.pi_pos
+    exact mul_le_mul_of_nonneg_left (le_integral_poisson hη hL hTsub hT hvol hx) (by positivity)
+  have hfin := mul_le_mul_of_nonpos_right hαI
+    (div_nonpos_of_nonpos_of_nonneg (by norm_num : (-1 : ℝ) ≤ 0) hα0.le)
+  rw [mul_div_cancel₀ _ hα0.ne'] at hfin
   have hlow := Real.log_le_log (by norm_num) hhalf
   rw [one_div, Real.log_inv] at hlow
   have := Real.log_two_lt_d9
   linarith
+
+/-- A set that is relatively dense at degree `0` has positive surface measure. -/
+private lemma surface_ne_zero_of_denseBound_zero {r : ℝ} (hr : 0 < r) {ρ : ℝ≥0} (hρ : 0 < ρ)
+    {E : Set (Sph d)} (h : DenseBound (surface d) r ρ 0 E) (z : Sph d) : surface d E ≠ 0 := by
+  intro h0
+  have h1 := h z
+  rw [scaledCap_zero z hr, inter_univ, h0, nonpos_iff_eq_zero, mul_eq_zero] at h1
+  rcases h1 with h1 | h1
+  · exact hρ.ne' (by exact_mod_cast h1)
+  · exact surface_ne_zero d (Measure.measure_univ_eq_zero.1 h1)
 
 /-- **Theorem 3.1**, quantitative. -/
 theorem exists_iSup_le_of_denseBound (hd : 1 ≤ d) {r : ℝ} (hr : 0 < r) {ρ : ℝ≥0} (hρ : 0 < ρ) :
@@ -287,13 +335,8 @@ theorem exists_iSup_le_of_denseBound (hd : 1 ≤ d) {r : ℝ} (hr : 0 < r) {ρ :
   obtain ⟨z, hz⟩ := exists_norm_eq Q
   rcases Nat.eq_zero_or_pos L with rfl | hL
   · obtain ⟨a, ha⟩ := exists_eq_const_of_mem_polySpace_zero hQ
-    have hEne : E.Nonempty := by
-      refine nonempty_of_measure_ne_zero (μ := surface d) fun h0 ↦ ?_
-      have h := hdense z
-      rw [scaledCap_zero z hr, inter_univ, h0, nonpos_iff_eq_zero, mul_eq_zero] at h
-      rcases h with h | h
-      · exact hρ.ne' (by exact_mod_cast h)
-      · exact surface_ne_zero d (Measure.measure_univ_eq_zero.1 h)
+    have hEne : E.Nonempty :=
+      nonempty_of_measure_ne_zero (surface_ne_zero_of_denseBound_zero hr hρ hdense z)
     obtain ⟨v, hv⟩ := hEne
     calc ‖Q u‖ₑ = 1 * ‖Q v‖ₑ := by rw [one_mul, ha u, ha v]
       _ ≤ _ := mul_le_mul' hC1 (le_iSup₂ (f := fun w (_ : w ∈ E) ↦ ‖Q w‖ₑ) v hv)
@@ -391,10 +434,6 @@ theorem theorem3_1_converse_false (hd : 1 ≤ d) : ∃ E : ℕ → Set (Sph d), 
     have hE0 : surface d (E 0) = 0 := by
       rw [← biUnion_of_singleton (E 0), measure_biUnion_null_iff (hfin 0).countable]
       exact fun v _ ↦ surface_singleton hd v
-    have h0 := h 0 z
-    rw [scaledCap_zero z hr, inter_univ, hE0, nonpos_iff_eq_zero, mul_eq_zero] at h0
-    rcases h0 with h0 | h0
-    · exact hρ.ne' (by exact_mod_cast h0)
-    · exact surface_ne_zero d (Measure.measure_univ_eq_zero.1 h0)
+    exact surface_ne_zero_of_denseBound_zero hr hρ (h 0) z hE0
 
 end ENS

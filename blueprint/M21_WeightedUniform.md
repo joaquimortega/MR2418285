@@ -63,3 +63,8 @@ theorem corollary3_3_sup (hd : 1 ≤ d) (hw : IsWeight w)
 ```
 
 The hypothesis implies `IsRHInfty` and `ω(u) ≤ Cω_L(u)` at every point; `ess sup_E ≤ sup_E`.
+
+## Implementation notes
+* `exists_denseBound_goodCaps`: the maximal separated set comes from Zorn's lemma and is countable (finiteness is not used); `D` is replaced by `max D 1`.
+* `exists_enorm_mul_average_le`: steps 1 and 2 are `exists_goodCap_le_norm`; step 3 is split into `enorm_le_mul_of_le_norm_mul` (lower bound for `|Q|`), `regDensity_mul_surface_cap_le` (doubling, `ω_L(v)σ(cap) ≤ D^kω(cap)` with `2 < 2^kε`) and `enorm_le_of_good` (the `A_∞` condition); step 4 is `enorm_mul_le_enorm_mul`.
+* "`ω_L ∼ ω_L(v)` at distance `≤ 1/L`" is the private lemma `exists_regDensity_le_of_dist_le`, used in the core estimate and in `exists_le_regDensity`.

@@ -42,3 +42,6 @@ theorem isLogvinenkoSereda_weightMeasure_iff (hd : 1 ≤ d) {p : ℝ} (hp : 1 �
     IsLogvinenkoSereda p (weightMeasure w) E ↔ IsRelDense (surface d) E
 ```
  Theorem 1.5 for the doubling measure `ω dσ` (`IsAInfty.exists_isDoubling`; finite by `IsWeight`) and `isRelDense_weightMeasure_iff`.
+
+## Implementation notes
+No differences.

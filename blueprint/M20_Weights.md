@@ -107,3 +107,9 @@ theorem IsWeight.isFiniteMeasure (hw : IsWeight w) : IsFiniteMeasure (weightMeas
 ```
 
 The mass of `weightMeasure w` is `∫⁻ω dσ`.
+
+## Implementation notes
+* New public lemmas, also used in M21: `mem_cap_self`, `surface_cap_ne_zero` (a cap of positive radius has positive measure) and the two cancellations of `σ(B)^β` in `A_∞` inequalities, `rpow_mul_le_mul_of_mul_le` and `le_mul_rpow_of_le_mul`.
+* `isAInfty_iff_isAInftyRev`: the two directions are the private lemmas `IsAInfty.isAInftyRev` and `IsAInftyRev.isAInfty`; the implications between small sets are `weightMeasure_le_of_surface_le` and `surface_le_of_weightMeasure_le`. `B₀` is replaced by `max B₀ 1`; in (←) `β' = 1 - η`.
+* `forall_ae_le_iff_forall_reverseHolder` rests on two lemmas for a general measure, `rpow_average_le_of_ae_le` and `ae_le_of_forall_rpow_average_le`. The latter takes `s = n ∈ ℕ` and Markov's inequality, and Mathlib's `ae_le_const_iff_forall_gt_measure_zero` in place of "countably many `λ`".
+* `IsAInfty.exists_denseBound` allows any real `r`: for `r ≤ 0` the scaled cap is empty.

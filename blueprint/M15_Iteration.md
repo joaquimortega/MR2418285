@@ -38,3 +38,8 @@ theorem exists_rpow_bound (D : ℝ≥0) {α β : ℝ≥0} (hα : 0 < α) (hβ : 
 ```
 
 `ν = 0` or `ω = 0`: trivial (`A ≥ 1`; check `0^γ = 0`). If `E = ∅` the claim is trivial; otherwise `U` below is open and not empty, so `ν(U) > 0` (`MDoubling.measure_ball_pos`). Let `B = B(u,r)`. For `E ⊆ B` and `κ > 0` choose `U` open, `E ⊆ U ⊆ B`, `ν(U) ≤ ν(E)+κ`. Start with `U_0 = U`, `R_0 = r`, and apply the lemma with `j = 0,1,…,k-1`: `R_j ≤ r(2-2^{-j}) ≤ 2r`, `ν(U_j) ≤ 2^{aj}ν(U)`, as long as `2^{a(2j+1)}ν(U) < ν(B)`. So `ω(U) ≤ q^kω(B(u,2r)) ≤ Dq^kω(B)`, for the largest `k` with `2^{a(2k-1)}ν(U) < ν(B)` (or `k = 0`). Then `2^{a(2k+1)}ν(U) ≥ ν(B)`, and with `q = 2^{-2aγ}` (enlarge `q` so that `0 < q < 1`; `a ≥ 1`, so `γ > 0`), `q^k = 2^{-2akγ} ≤ 2^{aγ}(ν(U)/ν(B))^γ`. `A = D2^{aγ}`. Let `κ → 0`.
+
+## Implementation notes
+* Vitali is used for closed balls with enlargement factor `5`; the dilates of the open balls are by `8` (three doublings).
+* `ω = 0` is not a separate case in `exists_rpow_bound`; only `ν = 0` and `E = ∅` are.
+* The number of steps is taken as the least `k` with `ν(B) ≤ 2^{a(2k+1)}ν(U)`, and `γ = -log₂(max q ½)/(2a)`.

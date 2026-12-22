@@ -61,3 +61,9 @@ theorem theorem3_1_converse_false (hd : 1 ≤ d) : ∃ E : ℕ → Set (Sph d), 
 ```
 
 `E_L` a finite `1/(36(L+1))`-net of the sphere (compactness). `|Q(z)| = ‖Q‖`, `v ∈ E_L` near `z`: `|Q(v)| ≥ ‖Q‖ - 18L‖Q‖/(36(L+1)) ≥ ½‖Q‖`; `C = 2`. `σ(E_L) = 0` while `σ(scaledCap) > 0`.
+
+## Implementation notes
+* `exists_large_of_isTrig`: the constant is `c = exp(-1/α)`, not `½·2^{-1/α}`; the contradiction is `-log 2 ≤ log ‖p(x)‖ ≤ -1`. The normalisation is `p = f(0)⁻¹ q`.
+* Its proof is split into private lemmas: `exists_normalized_polynomial` (the polynomial `p`), `half_le_norm_eval` (step 1), `le_integral_poisson` (step 2); the main proof is step 3.
+* "`ρσ(univ) ≤ σ(E)`, so `E ≠ ∅`" (case `L = 0`, and the remark after the theorem) is the private lemma `surface_ne_zero_of_denseBound_zero`.
+* `‖w - a‖ ≤ ‖1 - ā w‖` in the disc (the zeros decrease `log |q|`) is Tau Ceti's `norm_sub_lt_norm_one_sub_conj_mul_of_norm_lt_one`.

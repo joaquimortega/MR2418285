@@ -15,6 +15,11 @@ If sets of small relative `ν`-measure do not have full relative `ω`-measure, t
 `ω`-measure is bounded by a power of the relative `ν`-measure (Coifman, Fefferman). The roles of the
 two measures can be exchanged, so this gives the equivalence of the usual definitions of `A_∞`.
 
+This is the result of Stein, *Harmonic Analysis*, V.1.7, used in the remark after Definition 1.6 of
+J. Marzo, J. Ortega-Cerdà, *Equivalent norms for polynomials on the sphere*. It is proved here in a
+metric space, for balls and two doubling measures: `ENS.exists_isOpen_enlargement` covers an open
+set `U` by balls chosen with the Vitali lemma, and `ENS.exists_rpow_bound` iterates this step.
+
 ## Implementation notes
 
 * The doubling constant `D` is replaced by `max D 1` in both proofs.
@@ -101,7 +106,6 @@ private lemma exists_radius [OpensMeasurableSpace X] {ν : Measure X} {D lam : �
     ∃ t : ℝ, 0 < t ∧ t ≤ 2⁻¹ ^ (j + 2) * r ∧
       ν (U ∩ ball x t) ≤ lam * ν (ball x t) ∧
       (lam : ℝ≥0∞) * ν (ball x (t / 2)) ≤ ν (U ∩ ball x (t / 2)) := by
-  classical
   let P : ℕ → Prop := fun m ↦ (lam : ℝ≥0∞) * ν (ball x (2⁻¹ ^ (j + 3 + m) * r))
     ≤ ν (U ∩ ball x (2⁻¹ ^ (j + 3 + m) * r))
   have hP : ∃ m, P m := by
@@ -413,7 +417,6 @@ theorem exists_rpow_bound (D : ℝ≥0) {α β : ℝ≥0} (hα : 0 < α) (hβ : 
       rw [← ENNReal.coe_toNNReal (measure_ne_top ν (ball u r)),
         ← ENNReal.coe_toNNReal (measure_ne_top ν U)]
       exact_mod_cast h1
-    classical
     set k := Nat.find hex
     obtain ⟨V, -, -, hVball, -, hωV⟩ := exists_iterate (ν := ν) (ω := ω) (q := q) hr
       (fun R hR U₁ h1 h2 j h3 ↦ hstep ν ω hν hω hAinf u r R hr hR U₁ h1 h2 j h3)

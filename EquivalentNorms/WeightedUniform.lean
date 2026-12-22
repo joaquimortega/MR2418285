@@ -12,9 +12,24 @@ public import EquivalentNorms.Weights
 /-!
 # The weighted uniform norm (M21): Corollary 3.3
 
-J. Marzo, J. Ortega-Cerdà, *Equivalent norms for polynomials on the sphere*, Corollary 3.3. The
-constants are chosen in this order: the density `δ` of the good caps from `ρ`, then the constant
-`C₁` of Theorem 3.1 for the regularized sets `E*_L`, then their scale `ε`.
+J. Marzo, J. Ortega-Cerdà, *Equivalent norms for polynomials on the sphere*, Corollary 3.3. For a
+weight `ω ∈ RH_∞` and a relatively dense sequence `E`, the norm of `|Q| ω`, `Q ∈ Π_L`, over the
+sphere is controlled by its norm over `E_L`.
+
+## Main results
+
+* `ENS.exists_denseBound_goodCaps`: the regularized sets `E*_L` are relatively dense.
+* `ENS.exists_enorm_mul_average_le`: the estimate with the average `ω_L` of `ω` at scale `1 / L`.
+* `ENS.corollary3_3`, `ENS.corollary3_3_sup`: Corollary 3.3, with essential suprema and, if
+  inequality (13) holds at every point, with suprema.
+
+## Proof
+
+The weight `ω_L` is comparable to a polynomial `R`, so Theorem 3.1 applies to `Q R` and the sets
+`E*_L`. Bernstein's inequality keeps `Q R` large on a cap in which `E` has a fixed density, and the
+`A_∞` condition compares the integrals of `ω` over this cap and over its part in `E`. The constants
+are chosen in this order: the density `δ` of the good caps from `ρ`, then the constant `C₁` of
+Theorem 3.1 for the regularized sets `E*_L`, then their scale `ε`.
 
 ## Implementation notes
 
@@ -63,7 +78,7 @@ private lemma exists_maximal_separated (A : Set (Sph d)) {s : ℝ} (hs : 0 < s) 
       fun _ ht ↦ subset_sUnion_of_mem ht⟩
   refine ⟨N, hN.prop.1, hN.prop.2, fun z hz ↦ ?_⟩
   by_contra! hcon
-  have hzN : z ∉ N := fun h ↦ hcon z h (by simpa [cap, geoDist_self] using hs)
+  have hzN : z ∉ N := fun h ↦ hcon z h (mem_cap_self z hs)
   refine hzN (hN.mem_of_prop_insert ⟨insert_subset hz hN.prop.1, ?_⟩)
   refine hN.prop.2.insert fun x hx _ ↦ ?_
   have h : s ≤ geoDist x z := not_lt.1 (hcon x hx)
@@ -88,14 +103,13 @@ private lemma surface_diff_goodCaps_le {D δ : ℝ≥0} (hD : IsDoubling D (surf
     linarith
   have hNc : N.Countable := by
     refine hdisj.countable_of_isOpen (fun x _ ↦ isOpen_cap _ _) fun x _ ↦ ⟨x, ?_⟩
-    simpa [cap, geoDist_self] using half_pos hs
+    exact mem_cap_self x (half_pos hs)
   have hbad : ∀ x ∈ N, surface d (E ∩ cap x (ε / L)) ≤
       δ * D * surface d (cap x (ε / L / 2)) := by
     intro x hx
     have hx' : ¬ δ * surface d (cap x (ε / L)) ≤ surface d (E ∩ cap x (ε / L)) := by
       intro h
-      refine (hNA hx).2 (mem_biUnion (x := x) h ?_)
-      simpa [cap, geoDist_self] using hs
+      exact (hNA hx).2 (mem_biUnion (x := x) h (mem_cap_self x hs))
     have h2 : surface d (cap x (ε / L)) ≤ D * surface d (cap x (ε / L / 2)) := by
       have := hD x (ε / L / 2) (half_pos hs)
       rwa [mul_div_cancel₀ _ (two_ne_zero' ℝ)] at this
@@ -126,6 +140,9 @@ private lemma surface_diff_goodCaps_le {D δ : ℝ≥0} (hD : IsDoubling D (surf
         exact (measure_mono hsub).trans (hD u _ (div_pos (hε.trans_le hεr) hL0))
     _ = δ * D * D * surface d (cap u (r / L)) := by simp only [mul_assoc]
 
+/-- If `E` is relatively dense at the scale `r / L`, then the regularized set `E*_L` is relatively
+dense at the scale `2 r / L`; the density `δ` of the good caps and the density `ρ'` of `E*_L` depend
+only on `ρ` and on `d`. -/
 theorem exists_denseBound_goodCaps (hd : 1 ≤ d) {ρ : ℝ≥0} (hρ : 0 < ρ) :
     ∃ δ ρ' : ℝ≥0, 0 < δ ∧ 0 < ρ' ∧ ∀ r ε : ℝ, 0 < ε → ε ≤ r → ∀ L : ℕ, 1 ≤ L →
       ∀ E : Set (Sph d), DenseBound (surface d) r ρ L E →
@@ -198,7 +215,6 @@ private lemma le_norm_of_mem_cap (hd : 1 ≤ d) {L : ℕ} (hL : 1 ≤ L) {M : C(
     {v y z : Sph d} (hy : y ∈ cap v (ε / L)) (hz : z ∈ cap v (ε / L))
     (hyM : ‖M‖ / (2 * C) ≤ ‖M y‖) : ‖M‖ / (4 * C) ≤ ‖M z‖ := by
   have : (0 : ℝ) < C := lt_of_lt_of_le one_pos (by exact_mod_cast hC)
-  have : (0 : ℝ) < L := by exact_mod_cast hL
   have hdist : dist y z ≤ 2 * (ε / L) := by
     have h1 := geoDist_triangle y v z
     rw [geoDist_comm y v] at h1
@@ -258,18 +274,8 @@ private lemma enorm_le_of_good {E B : Set (Sph d)} (hE : MeasurableSet E)
       _ ≤ K * a * S * surface d B := by
           gcongr
           exact inter_subset_right
-  have hA : (δ : ℝ≥0∞) ^ β * weightMeasure w B ≤ B₀ * weightMeasure w (E ∩ B) := by
-    have h0 : surface d B ^ β ≠ 0 := by
-      simp [ENNReal.rpow_eq_zero_iff, hB0, hBtop]
-    have htop : surface d B ^ β ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hβ.le hBtop
-    refine (ENNReal.mul_le_mul_iff_right h0 htop).1 ?_
-    calc surface d B ^ β * ((δ : ℝ≥0∞) ^ β * weightMeasure w B)
-        = (δ * surface d B) ^ β * weightMeasure w B := by
-          rw [ENNReal.mul_rpow_of_nonneg _ _ hβ.le]
-          ring
-      _ ≤ surface d (E ∩ B) ^ β * weightMeasure w B := by gcongr
-      _ ≤ B₀ * surface d B ^ β * weightMeasure w (E ∩ B) := hAinf
-      _ = surface d B ^ β * (B₀ * weightMeasure w (E ∩ B)) := by ring
+  have hA : (δ : ℝ≥0∞) ^ β * weightMeasure w B ≤ B₀ * weightMeasure w (E ∩ B) :=
+    rpow_mul_le_mul_of_mul_le hβ.le hB0 hBtop hgood hAinf
   have hmain : (δ : ℝ≥0∞) ^ β * ‖M‖ₑ ≤ D * B₀ * K * S := by
     refine (ENNReal.mul_le_mul_iff_right (mul_ne_zero ha0 hB0)
       (ENNReal.mul_ne_top ha hBtop)).1 ?_
@@ -302,6 +308,79 @@ private lemma enorm_mul_le_enorm_mul {Q R : C(Sph d, ℂ)} {u : Sph d} {a : ℝ�
         ring
     _ ≤ C * ‖Q * R‖ₑ := by gcongr
 
+/-- The average `ω_L` of a doubling measure at the scale `1 / L` varies by at most a constant
+factor over distances `1 / L`. -/
+private lemma exists_regDensity_le_of_dist_le (hd : 1 ≤ d) (D : ℝ≥0) : ∃ K : ℝ≥0,
+    ∀ (ν : Measure (Sph d)) [IsFiniteMeasure ν], MDoubling D ν → ∀ L : ℕ, 1 ≤ L →
+      ∀ z v : Sph d, dist z v ≤ 1 / L → regDensity ν L z ≤ K * regDensity ν L v := by
+  obtain ⟨m, A, hslow⟩ := exists_regDensity_le hd D
+  refine ⟨A * 2 ^ m, fun ν _ hν L hL z v hzv ↦ (hslow ν hν L hL z v).trans ?_⟩
+  rw [ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_ofNat]
+  gcongr
+  refine ofReal_one_add_pow_le (by positivity) ?_ m
+  calc L * dist z v ≤ L * (1 / L) := by gcongr
+    _ = 1 := by field_simp
+
+/-- Doubling from the scale `ε / (2 L)` to the scale `1 / L`: `ω_L(v) σ(B) ≤ D ^ k ν(B)` for the
+cap `B = B(v, ε / L)`, where `2 < 2 ^ k ε`. -/
+private lemma regDensity_mul_surface_cap_le {D : ℝ≥0} {ν : Measure (Sph d)} (hD : MDoubling D ν)
+    (v : Sph d) {L : ℕ} (hL : 1 ≤ L) {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) {k : ℕ}
+    (hk : 2 < 2 ^ k * ε) :
+    regDensity ν L v * surface d (cap v (ε / L)) ≤ (D ^ k : ℝ≥0) * ν (cap v (ε / L)) := by
+  have hL0 : (0 : ℝ) < L := by exact_mod_cast hL
+  set B := cap v (ε / L)
+  have hBsub : B ⊆ ball v (1 / L) :=
+    (cap_subset_ball _ _).trans (ball_subset_ball (by gcongr))
+  have hσ1 : surface d (ball v (1 / L)) ≠ 0 :=
+    fun h0 ↦ surface_cap_ne_zero v (div_pos hε hL0) (measure_mono_null hBsub h0)
+  have h1 : ball v (ε / L / 2) ⊆ B := by
+    refine (ball_subset_cap _ _).trans_eq ?_
+    rw [mul_div_cancel₀ _ (two_ne_zero' ℝ)]
+  have h2 : (1 : ℝ) / L ≤ 2 ^ k * (ε / L / 2) :=
+    calc (1 : ℝ) / L = 2 / L / 2 := by ring
+      _ ≤ 2 ^ k * ε / L / 2 := by gcongr
+      _ = 2 ^ k * (ε / L / 2) := by ring
+  calc regDensity ν L v * surface d B
+      ≤ regDensity ν L v * surface d (ball v (1 / L)) := by gcongr
+    _ = ν (ball v (1 / L)) := ENNReal.div_mul_cancel hσ1 (measure_ne_top _ _)
+    _ ≤ (D : ℝ≥0∞) ^ k * ν (ball v (ε / L / 2)) := hD.measure_ball_le v k h2
+    _ = (D ^ k : ℝ≥0) * ν (ball v (ε / L / 2)) := by rw [ENNReal.coe_pow]
+    _ ≤ (D ^ k : ℝ≥0) * ν B := by gcongr
+
+/-- If `|Q R|` is large at `z` and `|R z|` is at most a multiple of `a`, then the maximum of
+`|Q R|` is at most a multiple of `|Q z| a`. -/
+private lemma enorm_le_mul_of_le_norm_mul {M Q R : C(Sph d, ℂ)} {z : Sph d} {C CR K : ℝ≥0}
+    (hC : 1 ≤ C) {a b : ℝ≥0∞} (hM : ‖M‖ / (4 * C) ≤ ‖(Q * R) z‖) (hR : ‖R z‖ₑ ≤ CR * b)
+    (hb : b ≤ K * a) : ‖M‖ₑ ≤ (4 * C * CR * K : ℝ≥0) * ‖Q z‖ₑ * a := by
+  have : (0 : ℝ) < C := lt_of_lt_of_le one_pos (by exact_mod_cast hC)
+  have h1 : ‖M‖ₑ ≤ (4 * C : ℝ≥0) * ‖(Q * R) z‖ₑ := by
+    rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal,
+      ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [div_le_iff₀ (by positivity)] at hM
+    rw [NNReal.coe_mul, NNReal.coe_ofNat]
+    linarith
+  rw [mul_apply, eNorm_mul] at h1
+  calc ‖M‖ₑ ≤ (4 * C : ℝ≥0) * (‖Q z‖ₑ * ‖R z‖ₑ) := h1
+    _ ≤ (4 * C : ℝ≥0) * (‖Q z‖ₑ * (CR * (K * a))) := by
+        gcongr
+        exact hR.trans (by gcongr)
+    _ = (4 * C * CR * K : ℝ≥0) * ‖Q z‖ₑ * a := by
+        simp only [ENNReal.coe_mul, ENNReal.coe_ofNat]
+        ring
+
+/-- Steps 1 and 2: if Theorem 3.1 holds with the constant `C₁` for `M` and `E*_L`, then `|M|` is at
+least `‖M‖ / (4 C₁)` on one of the good caps. -/
+private lemma exists_goodCap_le_norm (hd : 1 ≤ d) {L : ℕ} (hL : 1 ≤ L) {M : C(Sph d, ℂ)}
+    (hM : M ∈ polySpace d (L + L)) (hM0 : M ≠ 0) {C₁ : ℝ≥0} (hC₁ : 1 ≤ C₁) {ε : ℝ}
+    (hε : ε ≤ 1 / (288 * C₁)) {E : Set (Sph d)} {δ : ℝ≥0}
+    (hsup : ⨆ x, ‖M x‖ₑ ≤ C₁ * ⨆ x ∈ goodCaps E ε δ L, ‖M x‖ₑ) :
+    ∃ v : Sph d, δ * surface d (cap v (ε / L)) ≤ surface d (E ∩ cap v (ε / L)) ∧
+      ∀ z ∈ cap v (ε / L), ‖M‖ / (4 * C₁) ≤ ‖M z‖ := by
+  obtain ⟨y, hy, hyM⟩ := exists_le_norm_of_iSup_le hM0 hC₁ hsup
+  obtain ⟨v, hv, hyv⟩ := mem_iUnion₂.1 hy
+  exact ⟨v, hv, fun z hz ↦ le_norm_of_mem_cap hd hL hM hC₁ hε hyv hz hyM⟩
+
 /-- The core of Corollary 3.3: the average of `ω` at the scale `1/L` in place of `ω`. -/
 theorem exists_enorm_mul_average_le (hd : 1 ≤ d) (hw : IsWeight w) (h : IsRHInfty w) {r : ℝ}
     (hr : 0 < r) {ρ : ℝ≥0} (hρ : 0 < ρ) : ∃ C : ℝ≥0, ∀ L : ℕ, 1 ≤ L → ∀ E : Set (Sph d),
@@ -315,9 +394,9 @@ theorem exists_enorm_mul_average_le (hd : 1 ≤ d) (hw : IsWeight w) (h : IsRHIn
   have hA := h.isAInfty hd hw
   obtain ⟨D₀, hD₀⟩ := hA.exists_isDoubling hd
   have hD := hD₀.mDoubling
-  set D : ℝ≥0 := D₀ ^ 2 with hDdef
+  set D : ℝ≥0 := D₀ ^ 2
   obtain ⟨B₀, β, hβ, hAinf⟩ := hA
-  obtain ⟨m, A, hslow⟩ := exists_regDensity_le hd D
+  obtain ⟨A, hslow⟩ := exists_regDensity_le_of_dist_le hd D
   obtain ⟨CR, hR⟩ := exists_polynomial_equiv_regDensity hd one_pos D
   -- the constants, in this order: `δ`, then `C₁`, then `ε`
   obtain ⟨δ, ρ', hδ, hρ', hgoodCaps⟩ := exists_denseBound_goodCaps hd hρ
@@ -332,11 +411,11 @@ theorem exists_enorm_mul_average_le (hd : 1 ≤ d) (hw : IsWeight w) (h : IsRHIn
   have hε1 : ε ≤ 1 := (min_le_right _ _).trans (min_le_left _ _)
   have hεC : ε ≤ 1 / (288 * C₁) := (min_le_right _ _).trans (min_le_right _ _)
   obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (2 / ε) (one_lt_two (α := ℝ))
-  set K : ℝ≥0 := 4 * C₁ * CR * A * 2 ^ m with hKdef
+  set K : ℝ≥0 := 4 * C₁ * CR * A
   refine ⟨CR * ((δ ^ β)⁻¹ * D ^ k * B₀ * K), fun L hL E hE hdense Q hQ u ↦ ?_⟩
   have hL0 : (0 : ℝ) < L := by exact_mod_cast hL
   obtain ⟨R, hRmem, hReq⟩ := hR (weightMeasure w) hD L hL
-  set M : C(Sph d, ℂ) := Q * R
+  set M : C(Sph d, ℂ) := Q * R with hMQR
   have hMmem : M ∈ polySpace d (L + L) := mul_mem_polySpace hQ hRmem
   set S := essSup (fun v ↦ ‖Q v‖ₑ * w v) ((surface d).restrict E)
   suffices hM : ‖M‖ₑ ≤ ((δ ^ β)⁻¹ * D ^ k * B₀ * K : ℝ≥0) * S by
@@ -352,70 +431,27 @@ theorem exists_enorm_mul_average_le (hd : 1 ≤ d) (hw : IsWeight w) (h : IsRHIn
   have hsup : ⨆ x, ‖M x‖ₑ ≤ C₁ * ⨆ x ∈ goodCaps E ε δ L, ‖M x‖ₑ :=
     (hC₀ _ _ (isOpen_goodCaps _ _ _ _).measurableSet hdense' M hMmem).trans
       (by gcongr; exact le_max_left _ _)
-  obtain ⟨y, hy, hyM⟩ := exists_le_norm_of_iSup_le hM0 hC₁ hsup
-  obtain ⟨v, hv, hyv⟩ := mem_iUnion₂.1 hy
+  obtain ⟨v, hv, hlarge⟩ := exists_goodCap_le_norm hd hL hMmem hM0 hC₁ hεC hsup
   have hs : 0 < ε / L := div_pos hε hL0
   set B := cap v (ε / L)
-  have hBsub : B ⊆ ball v (1 / L) :=
-    (cap_subset_ball _ _).trans (ball_subset_ball (by gcongr))
-  have hσ0 : surface d B ≠ 0 := by
-    refine ((isOpen_cap v _).measure_pos (surface d) ⟨v, ?_⟩).ne'
-    simpa [cap, geoDist_self] using hs
-  have hσ1 : surface d (ball v (1 / L)) ≠ 0 :=
-    fun h0 ↦ hσ0 (measure_mono_null hBsub h0)
-  have hσtop : surface d (ball v (1 / L)) ≠ ∞ := measure_ne_top _ _
   set a := regDensity (weightMeasure w) L v
   have ha0 : a ≠ 0 := ENNReal.div_ne_zero.2
-    ⟨(hD.measure_ball_pos hν v (by positivity)).ne', hσtop⟩
-  have hatop : a ≠ ∞ := ENNReal.div_ne_top (measure_ne_top _ _) hσ1
-  have hdoub : a * surface d B ≤ (D ^ k : ℝ≥0) * weightMeasure w B := by
-    have h1 : ball v (ε / L / 2) ⊆ B := by
-      refine (ball_subset_cap _ _).trans_eq ?_
-      rw [mul_div_cancel₀ _ (two_ne_zero' ℝ)]
-    have h2 : (1 : ℝ) / L ≤ 2 ^ k * (ε / L / 2) := by
-      have h3 : 2 < 2 ^ k * ε := (div_lt_iff₀ hε).1 hk
-      calc (1 : ℝ) / L = 2 / L / 2 := by ring
-        _ ≤ 2 ^ k * ε / L / 2 := by gcongr
-        _ = 2 ^ k * (ε / L / 2) := by ring
-    calc a * surface d B ≤ a * surface d (ball v (1 / L)) := by gcongr
-      _ = weightMeasure w (ball v (1 / L)) := ENNReal.div_mul_cancel hσ1 hσtop
-      _ ≤ (D : ℝ≥0∞) ^ k * weightMeasure w (ball v (ε / L / 2)) := hD.measure_ball_le v k h2
-      _ = (D ^ k : ℝ≥0) * weightMeasure w (ball v (ε / L / 2)) := by
-          simp only [hDdef, ENNReal.coe_pow]
-      _ ≤ (D ^ k : ℝ≥0) * weightMeasure w B := by gcongr
+    ⟨(hD.measure_ball_pos hν v (by positivity)).ne', measure_ne_top _ _⟩
+  have hatop : a ≠ ∞ := ENNReal.div_ne_top (measure_ne_top _ _) fun h0 ↦
+    surface_cap_ne_zero v (by positivity : (0 : ℝ) < 1 / L)
+      (measure_mono_null (cap_subset_ball _ _) h0)
+  have hdoub : a * surface d B ≤ (D ^ k : ℝ≥0) * weightMeasure w B :=
+    regDensity_mul_surface_cap_le hD v hL hε hε1 ((div_lt_iff₀ hε).1 hk)
   have hlow : ∀ z ∈ B, ‖M‖ₑ ≤ K * ‖Q z‖ₑ * a := by
     intro z hz
-    have h1 := le_norm_of_mem_cap hd hL hMmem hC₁ hεC hyv hz hyM
-    have h2 : ‖M‖ₑ ≤ (4 * C₁ : ℝ≥0) * ‖M z‖ₑ := by
-      rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal,
-        ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
-      refine ENNReal.ofReal_le_ofReal ?_
-      rw [div_le_iff₀ (by positivity)] at h1
-      push_cast
-      linarith
-    have h3 : ‖R z‖ₑ ≤ CR * regDensity (weightMeasure w) L z := by
-      simpa using (hReq z).2.2.2
-    have h4 : regDensity (weightMeasure w) L z ≤ A * 2 ^ m * a := by
-      refine (hslow (weightMeasure w) hD L hL z v).trans ?_
-      gcongr
-      have h5 : L * dist z v ≤ 1 := by
-        have h6 : dist z v ≤ ε / L := by
-          rw [dist_comm]
-          exact (dist_le_geoDist v z).trans (le_of_lt hz)
-        calc L * dist z v ≤ L * (ε / L) := by gcongr
-          _ = ε := by field_simp
-          _ ≤ 1 := hε1
-      exact ofReal_one_add_pow_le (by positivity) h5 m
-    have h2' : ‖M‖ₑ ≤ (4 * C₁ : ℝ≥0) * (‖Q z‖ₑ * ‖R z‖ₑ) := by
-      rwa [show M z = Q z * R z from rfl, eNorm_mul (Q z)] at h2
-    calc ‖M‖ₑ ≤ (4 * C₁ : ℝ≥0) * (‖Q z‖ₑ * ‖R z‖ₑ) := h2'
-      _ ≤ (4 * C₁ : ℝ≥0) * (‖Q z‖ₑ * (CR * (A * 2 ^ m * a))) := by
-          gcongr
-          exact h3.trans (by gcongr)
-      _ = K * ‖Q z‖ₑ * a := by
-          simp only [hKdef, ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_ofNat]
-          ring
-  exact enorm_le_of_good hE (isOpen_cap v _).measurableSet hw ha0 hatop hδ hβ hσ0 hv
+    have hzv : dist z v ≤ 1 / L := by
+      rw [dist_comm]
+      exact (dist_le_geoDist v z).trans (hz.le.trans (by gcongr))
+    refine enorm_le_mul_of_le_norm_mul (R := R) (b := regDensity (weightMeasure w) L z) hC₁
+      (hMQR ▸ hlarge z hz) ?_ (hslow (weightMeasure w) hD L hL z v hzv)
+    simpa using (hReq z).2.2.2
+  exact enorm_le_of_good hE (isOpen_cap v _).measurableSet hw ha0 hatop hδ hβ
+    (surface_cap_ne_zero v hs) hv
     (hAinf v _ hs _ inter_subset_right (hE.inter (isOpen_cap v _).measurableSet)) hdoub hlow
 
 /-- The core of Corollary 3.3 for all degrees; for `L = 0` the average is taken at the scale
@@ -448,13 +484,10 @@ private lemma exists_le_regDensity (hd : 1 ≤ d) (hw : IsWeight w) (h : IsRHInf
   have := hw.isFiniteMeasure
   obtain ⟨D₀, hD₀⟩ := (h.isAInfty hd hw).exists_isDoubling hd
   obtain ⟨Dσ, hDσ⟩ := exists_isDoubling_surface hd
-  obtain ⟨m, A, hslow⟩ := exists_regDensity_le hd (D₀ ^ 2)
-  refine ⟨C * Dσ * A * 2 ^ m, fun L hL x v hv hle ↦ ?_⟩
-  have : (0 : ℝ) < L := by exact_mod_cast hL
+  obtain ⟨A, hslow⟩ := exists_regDensity_le_of_dist_le hd (D₀ ^ 2)
+  refine ⟨C * Dσ * A, fun L hL x v hv hle ↦ ?_⟩
   have hs : (0 : ℝ) < 1 / L := by positivity
-  have hσ0 : surface d (cap x (1 / L)) ≠ 0 := by
-    refine ((isOpen_cap x _).measure_pos (surface d) ⟨x, ?_⟩).ne'
-    simpa [cap, geoDist_self] using hs
+  have hσ0 : surface d (cap x (1 / L)) ≠ 0 := surface_cap_ne_zero x hs
   have hσ1 : surface d (ball x (1 / L)) ≠ 0 :=
     fun h0 ↦ hσ0 (measure_mono_null (cap_subset_ball _ _) h0)
   have hσtop : surface d (ball x (1 / L)) ≠ ∞ := measure_ne_top _ _
@@ -471,20 +504,13 @@ private lemma exists_le_regDensity (hd : 1 ≤ d) (hw : IsWeight w) (h : IsRHInf
           gcongr
           exact (measure_mono (ball_subset_cap _ _)).trans (hDσ x _ hs)
       _ = surface d (cap x (1 / L)) * (C * Dσ * a) := by ring
-  have h2 : a ≤ A * 2 ^ m * regDensity (weightMeasure w) L v := by
-    refine (hslow (weightMeasure w) hD₀.mDoubling L hL x v).trans ?_
-    gcongr
-    have h3 : L * dist x v ≤ 1 := by
-      calc L * dist x v ≤ L * (1 / L) := by
-            gcongr
-            exact (dist_le_geoDist x v).trans (le_of_lt hv)
-        _ = 1 := by field_simp
-    exact ofReal_one_add_pow_le (by positivity) h3 m
+  have h2 : a ≤ A * regDensity (weightMeasure w) L v :=
+    hslow (weightMeasure w) hD₀.mDoubling L hL x v
+      ((dist_le_geoDist x v).trans (le_of_lt hv))
   calc (w v : ℝ≥0∞) ≤ C * Dσ * a := h1
-    _ ≤ C * Dσ * (A * 2 ^ m * regDensity (weightMeasure w) L v) := by gcongr
-    _ = (C * Dσ * A * 2 ^ m : ℝ≥0) * regDensity (weightMeasure w) L v := by
-        simp only [ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_ofNat]
-        ring
+    _ ≤ C * Dσ * (A * regDensity (weightMeasure w) L v) := by gcongr
+    _ = (C * Dσ * A : ℝ≥0) * regDensity (weightMeasure w) L v := by
+        simp only [ENNReal.coe_mul, mul_assoc]
 
 /-- **Corollary 3.3**, with essential suprema: for a relatively dense sequence and `ω ∈ RH_∞`,
 `ess sup |Q| ω ≤ C ess sup_{E_L} |Q| ω` for all `Q ∈ Π_L`. -/
@@ -498,11 +524,10 @@ theorem corollary3_3 (hd : 1 ≤ d) (hw : IsWeight w) (h : IsRHInfty w) {E : ℕ
   refine ⟨K * C₁, fun L Q hQ ↦ essSup_le_of_ae_le _ ?_⟩
   set M := max L 1
   have hM : 1 ≤ M := le_max_right _ _
-  have hM0 : (0 : ℝ) < M := by exact_mod_cast hM
   have hs : (0 : ℝ) < 1 / M := by positivity
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x : Sph d ↦ cap x (1 / M))
     (fun x ↦ isOpen_cap _ _) fun x _ ↦
-      mem_iUnion.2 ⟨x, by simpa [cap, geoDist_self] using hM0⟩
+      mem_iUnion.2 ⟨x, mem_cap_self x hs⟩
   have hae : ∀ᵐ v ∂(surface d), ∀ x ∈ t, v ∈ cap x (1 / M) →
       surface d (cap x (1 / M)) * w v ≤ C₂ * weightMeasure w (cap x (1 / M)) :=
     (Filter.eventually_all_finset t).2 fun x _ ↦
@@ -535,9 +560,8 @@ theorem corollary3_3_sup (hd : 1 ≤ d) (hw : IsWeight w)
   refine ⟨K * C₁, fun L Q hQ ↦ iSup_le fun v ↦ ?_⟩
   set M := max L 1
   have hM : 1 ≤ M := le_max_right _ _
-  have hM0 : (0 : ℝ) < M := by exact_mod_cast hM
   have hs : (0 : ℝ) < 1 / M := by positivity
-  have hv : v ∈ cap v (1 / M) := by simpa [cap, geoDist_self] using hM0
+  have hv : v ∈ cap v (1 / M) := mem_cap_self v hs
   have hsup : essSup (fun u ↦ ‖Q u‖ₑ * w u) ((surface d).restrict (E L)) ≤
       ⨆ u ∈ E L, ‖Q u‖ₑ * w u := by
     refine essSup_le_of_ae_le _ ?_

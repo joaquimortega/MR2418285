@@ -13,6 +13,23 @@ public import EquivalentNorms.WeightedUniform
 
 /-!
 # Main theorems (M22): Theorem 1.5 and the theorem of the introduction
+
+J. Marzo, J. Ortega-Cerdà, *Equivalent norms for polynomials on the sphere*, Theorem 1.5, the
+theorem of the introduction and the comparison of norms for `A_∞` weights at the end of Section 1.
+
+## Main results
+
+* `ENS.theorem1_5`: for a doubling measure, `L^p(μ)`-Logvinenko–Sereda is the same as `μ`-relative
+  density.
+* `ENS.isLogvinenkoSereda_congr`: the property does not depend on `p`.
+* `ENS.theorem_introduction`: the description by harmonic measure, for the surface measure.
+* `ENS.isLogvinenkoSereda_weightMeasure_iff`: the case of `A_∞` weights.
+
+## Proof
+
+Theorem 1.5 combines Propositions 2.1 and 2.2. The theorem of the introduction follows from it and
+from Lemma 1.7, after `E_0` has been replaced by the whole sphere. The statement for `A_∞` weights
+follows from Theorem 1.5 for `ω dσ` and `ENS.isRelDense_weightMeasure_iff`.
 -/
 
 @[expose] public noncomputable section
