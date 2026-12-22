@@ -14,6 +14,18 @@ public import Mathlib.MeasureTheory.Measure.Prokhorov
 /-!
 # The blow-up argument (M11): inequality (9) in the proof of Proposition 2.2
 
+The main result is `exists_key_estimate`: for a doubling measure `μ` on the sphere, if `|h(z)|^p`
+is comparable to the mean of `|h|^p` over the ball of radius `2s` and `E` has density at least `ρ`
+in the ball `B(z, s)`, then `|h(z)|^p μ(B(z, s))` is bounded by a constant times
+`∫_{E ∩ B(z, s)} |h|^p dμ`, for `h` harmonic. This is inequality (9) of the paper.
+
+The proof is by contradiction and compactness. The failing data are rescaled (`blowUp`, `rescaled`)
+so that the balls have size `1`. The rescaled harmonic functions converge uniformly on a
+subsequence (`exists_subseq_tendstoUniformlyOn`), and so do the rescaled measures, to measures on a
+sphere or a plane through `0` (`exists_limit_measures`): the limit of the measures is doubling and
+the limit of their restrictions to the sets `E` is nonzero and carried by the zeros of the limit
+function, which are null by `measure_zeroSet_eq_zero`.
+
 ## Implementation notes
 
 * The doubling inequality for the limit measure (`WeakLim.measure_ball_le`) is obtained from
@@ -39,6 +51,58 @@ variable {d : ℕ}
 /-- Points of `ℝ^{d+1}`. -/
 local notation "𝔼" d => EuclideanSpace ℝ (Fin (d + 1))
 
+/-- Harmonic functions on the ball of radius `2` with a bound for their `L^p` norm are uniformly
+bounded on the ball of radius `7/4`. -/
+private lemma exists_norm_le_of_lintegral_rpow_le {p : ℝ} (hp : 1 ≤ p) (C : ℝ≥0) :
+    ∃ M : ℝ, ∀ f : (𝔼 d) → ℂ, InnerProductSpace.HarmonicOnNhd f (ball 0 2) →
+      ∫⁻ x in ball (0 : 𝔼 d) 2, ‖f x‖ₑ ^ p ≤ C → ∀ x : 𝔼 d, ‖x‖ < 7 / 4 → ‖f x‖ ≤ M := by
+  set I : ℝ≥0∞ := volume (ball (0 : 𝔼 d) 2) + C
+  have hItop : I ≠ ∞ := ENNReal.add_ne_top.2 ⟨measure_ball_lt_top.ne, ENNReal.coe_ne_top⟩
+  refine ⟨(volume.real (ball (0 : 𝔼 d) (1 / 8)))⁻¹ * I.toReal, fun f hf hC x hx ↦ ?_⟩
+  have hint : ∫⁻ x in ball (0 : 𝔼 d) 2, ‖f x‖ₑ ≤ I := by
+    calc ∫⁻ x in ball (0 : 𝔼 d) 2, ‖f x‖ₑ
+        ≤ ∫⁻ x in ball (0 : 𝔼 d) 2, (1 + ‖f x‖ₑ ^ p) := by
+          refine lintegral_mono fun x ↦ ?_
+          rcases le_total ‖f x‖ₑ 1 with h | h
+          · exact h.trans le_self_add
+          · exact (ENNReal.le_rpow_self_of_one_le h hp).trans le_add_self
+      _ ≤ I := by
+        rw [lintegral_add_left measurable_const, setLIntegral_one]
+        exact add_le_add le_rfl hC
+  have haes : AEStronglyMeasurable f (volume.restrict (ball (0 : 𝔼 d) 2)) :=
+    hf.continuousOn.aestronglyMeasurable measurableSet_ball
+  have h1 : closedBall x (1 / 8) ⊆ ball (0 : 𝔼 d) 2 :=
+    closedBall_subset_ball' (by rw [dist_zero_right]; linarith)
+  refine (hf.norm_le_inv_measureReal_mul_integral_norm ⟨haes, hint.trans_lt hItop.lt_top⟩
+    (by norm_num) h1).trans ?_
+  refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 measureReal_nonneg)
+  rw [integral_norm_eq_lintegral_eNorm haes]
+  exact ENNReal.toReal_mono hItop hint
+
+/-- Harmonic functions on the ball of radius `2` that are uniformly bounded on the ball of radius
+`7/4` are uniformly Lipschitz on the closed ball of radius `3/2`. -/
+private lemma exists_lipschitzOnWith_of_norm_le (M : ℝ) :
+    ∃ L : ℝ≥0, ∀ f : (𝔼 d) → ℂ, InnerProductSpace.HarmonicOnNhd f (ball 0 2) →
+      (∀ x : 𝔼 d, ‖x‖ < 7 / 4 → ‖f x‖ ≤ M) → LipschitzOnWith L f (closedBall 0 (3 / 2)) := by
+  set L : ℝ := 2 ^ Module.finrank ℝ (𝔼 d) * Module.finrank ℝ (𝔼 d) * M / (1 / 8) with hL
+  refine ⟨L.toNNReal, fun f hf hbound ↦ LipschitzOnWith.of_dist_le' fun x hx y hy ↦ ?_⟩
+  rw [mem_closedBall_zero_iff] at hx hy
+  have hsub : ∀ w : 𝔼 d, ‖w‖ ≤ 3 / 2 → closedBall w (1 / 8) ⊆ ball (0 : 𝔼 d) 2 := fun w hw ↦
+    closedBall_subset_ball' (by rw [dist_zero_right]; linarith)
+  have hbd : ∀ w ∈ ball x (1 / 8) ∪ ball y (1 / 8), ‖f w‖ ≤ M := by
+    intro w hw
+    refine hbound w ?_
+    have key : ∀ a : 𝔼 d, ‖a‖ ≤ 3 / 2 → w ∈ ball a (1 / 8) → ‖w‖ < 7 / 4 := fun a ha h ↦ by
+      rw [mem_ball, dist_eq_norm] at h
+      have := norm_le_norm_add_norm_sub' w a
+      linarith
+    exact hw.elim (key x hx) (key y hy)
+  have := (hf.mono (hsub x hx)).norm_sub_le_of_norm_le (hf.mono (hsub y hy)) hbd (by norm_num)
+  rw [dist_eq_norm (f x)]
+  refine this.trans_eq ?_
+  rw [hL]
+  ring
+
 /-- **Compactness for harmonic functions** (normal families): a sequence of harmonic functions on
 the ball of radius `2` with bounded `L^p` norm has a subsequence that converges uniformly on the
 ball of radius `3/2` to a harmonic function. -/
@@ -48,67 +112,22 @@ theorem exists_subseq_tendstoUniformlyOn {p : ℝ} (hp : 1 ≤ p) {f : ℕ → (
     ∃ (φ : ℕ → ℕ) (g : (𝔼 d) → ℂ), StrictMono φ ∧
       InnerProductSpace.HarmonicOnNhd g (ball 0 (3 / 2)) ∧
       TendstoUniformlyOn (fun n ↦ f (φ n)) g Filter.atTop (ball 0 (3 / 2)) := by
-  set I : ℝ≥0∞ := volume (ball (0 : 𝔼 d) 2) + C
-  have hItop : I ≠ ∞ := ENNReal.add_ne_top.2 ⟨measure_ball_lt_top.ne, ENNReal.coe_ne_top⟩
-  have hint : ∀ n, ∫⁻ x in ball (0 : 𝔼 d) 2, ‖f n x‖ₑ ≤ I := by
-    intro n
-    calc ∫⁻ x in ball (0 : 𝔼 d) 2, ‖f n x‖ₑ
-        ≤ ∫⁻ x in ball (0 : 𝔼 d) 2, (1 + ‖f n x‖ₑ ^ p) := by
-          refine lintegral_mono fun x ↦ ?_
-          rcases le_total ‖f n x‖ₑ 1 with h | h
-          · exact h.trans le_self_add
-          · calc ‖f n x‖ₑ = ‖f n x‖ₑ ^ (1 : ℝ) := (ENNReal.rpow_one _).symm
-              _ ≤ ‖f n x‖ₑ ^ p := ENNReal.rpow_le_rpow_of_exponent_le h hp
-              _ ≤ 1 + ‖f n x‖ₑ ^ p := le_add_self
-      _ ≤ I := by
-        rw [lintegral_add_left measurable_const, setLIntegral_one]
-        exact add_le_add le_rfl (hC n)
-  have haes : ∀ n, AEStronglyMeasurable (f n) (volume.restrict (ball (0 : 𝔼 d) 2)) := fun n ↦
-    (hf n).continuousOn.aestronglyMeasurable measurableSet_ball
-  have hinteg : ∀ n, IntegrableOn (f n) (ball (0 : 𝔼 d) 2) := fun n ↦
-    ⟨haes n, (hint n).trans_lt hItop.lt_top⟩
-  set M : ℝ := (volume.real (ball (0 : 𝔼 d) (1 / 8)))⁻¹ * I.toReal
-  have hbound : ∀ n, ∀ x : 𝔼 d, ‖x‖ < 7 / 4 → ‖f n x‖ ≤ M := by
-    intro n x hx
-    have h1 : closedBall x (1 / 8) ⊆ ball (0 : 𝔼 d) 2 :=
-      closedBall_subset_ball' (by rw [dist_zero_right]; linarith)
-    refine ((hf n).norm_le_inv_measureReal_mul_integral_norm (hinteg n) (by norm_num) h1).trans ?_
-    refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 measureReal_nonneg)
-    rw [integral_norm_eq_lintegral_eNorm (haes n)]
-    exact ENNReal.toReal_mono hItop (hint n)
+  obtain ⟨M, hM⟩ := exists_norm_le_of_lintegral_rpow_le (d := d) hp C
+  obtain ⟨L, hL⟩ := exists_lipschitzOnWith_of_norm_le (d := d) M
+  have hbound : ∀ n, ∀ x : 𝔼 d, ‖x‖ < 7 / 4 → ‖f n x‖ ≤ M := fun n ↦ hM _ (hf n) (hC n)
   set K : Set (𝔼 d) := closedBall 0 (3 / 2)
   have : CompactSpace K := isCompact_iff_compactSpace.1 (isCompact_closedBall _ _)
-  have hKn : ∀ x : K, ‖(x : 𝔼 d)‖ ≤ 3 / 2 := fun x ↦ mem_closedBall_zero_iff.1 x.property
-  have hcont : ∀ n, Continuous (K.domRestrict (f n)) := fun n ↦
-    ((hf n).continuousOn.mono (closedBall_subset_ball (by norm_num))).domRestrict
+  have hlip : ∀ n, LipschitzWith L (K.domRestrict (f n)) := fun n ↦
+    (hL _ (hf n) (hbound n)).to_restrict
   set F : ℕ → BoundedContinuousFunction K ℂ := fun n ↦
-    BoundedContinuousFunction.mkOfCompact ⟨_, hcont n⟩
-  set L : ℝ := 2 ^ Module.finrank ℝ (𝔼 d) * Module.finrank ℝ (𝔼 d) * M / (1 / 8) with hL
-  have hlip : ∀ n, LipschitzWith L.toNNReal (F n) := by
-    intro n
-    refine LipschitzWith.of_dist_le' fun x y ↦ ?_
-    have hsub : ∀ w : K, closedBall (w : 𝔼 d) (1 / 8) ⊆ ball (0 : 𝔼 d) 2 := fun w ↦
-      closedBall_subset_ball' (by rw [dist_zero_right]; linarith [hKn w])
-    have hbd : ∀ w ∈ ball (x : 𝔼 d) (1 / 8) ∪ ball (y : 𝔼 d) (1 / 8), ‖f n w‖ ≤ M := by
-      intro w hw
-      refine hbound n w ?_
-      have key : ∀ a : K, w ∈ ball (a : 𝔼 d) (1 / 8) → ‖w‖ < 7 / 4 := fun a ha ↦ by
-        rw [mem_ball, dist_eq_norm] at ha
-        have := norm_le_norm_add_norm_sub' w a
-        linarith [hKn a]
-      exact hw.elim (key x) (key y)
-    have := ((hf n).mono (hsub x)).norm_sub_le_of_norm_le ((hf n).mono (hsub y)) hbd (by norm_num)
-    rw [dist_eq_norm, Subtype.dist_eq]
-    refine this.trans_eq ?_
-    rw [hL]
-    ring
+    BoundedContinuousFunction.mkOfCompact ⟨_, (hlip n).continuous⟩
   have hcpt : IsCompact (closure (range F)) := by
     refine BoundedContinuousFunction.arzela_ascoli (closedBall (0 : ℂ) M)
       (isCompact_closedBall _ _) (range F) ?_ ?_
     · rintro _ x ⟨n, rfl⟩
       rw [mem_closedBall_zero_iff]
-      exact hbound n x ((hKn x).trans_lt (by norm_num))
-    · have h1 : ∀ G : range F, LipschitzWith L.toNNReal ((G : BoundedContinuousFunction K ℂ)) := by
+      exact hbound n x ((mem_closedBall_zero_iff.1 x.property).trans_lt (by norm_num))
+    · have h1 : ∀ G : range F, LipschitzWith L ((G : BoundedContinuousFunction K ℂ)) := by
         rintro ⟨_, n, rfl⟩
         exact hlip n
       exact (LipschitzWith.uniformEquicontinuous _ _ h1).equicontinuous
@@ -132,6 +151,7 @@ takes the unit vector `N` to `z`. It sends the sphere into the quadric of curvat
 def blowUp (T : (𝔼 d) ≃ₗᵢ[ℝ] (𝔼 d)) (z : Sph d) (s : ℝ) (v : Sph d) : 𝔼 d :=
   s⁻¹ • T.symm ((v : 𝔼 d) - z)
 
+/-- The blow-up at `z` with scale `s` sends the unit sphere into the quadric of curvature `s`. -/
 theorem blowUp_mem_quadric {T : (𝔼 d) ≃ₗᵢ[ℝ] (𝔼 d)} {z : Sph d} {N : 𝔼 d} (hT : T N = z) {s : ℝ}
     (hs : 0 < s) (v : Sph d) : blowUp T z s v ∈ quadric N s := by
   set y := blowUp T z s v with hy
@@ -150,6 +170,7 @@ theorem blowUp_mem_quadric {T : (𝔼 d) ≃ₗᵢ[ℝ] (𝔼 d)} {z : Sph d} {N
   have h4 : s * (2 * inner ℝ y N + s * ‖y‖ ^ 2) = 0 := by linear_combination -h3
   exact (mul_eq_zero.1 h4).resolve_left hs.ne'
 
+/-- The blow-up with scale `s` divides distances by `s`. -/
 theorem dist_blowUp (T : (𝔼 d) ≃ₗᵢ[ℝ] (𝔼 d)) (z : Sph d) {s : ℝ} (hs : 0 < s) (v w : Sph d) :
     dist (blowUp T z s v) (blowUp T z s w) = dist v w / s := by
   rw [blowUp, blowUp, dist_smul₀, T.symm.dist_map, dist_sub_right, Subtype.dist_eq,
@@ -296,43 +317,30 @@ theorem WeakLim.compl_quadric {m : ℕ → Measure (𝔼 d)} {m' : Measure (𝔼
   have h4 : 0 < |2 * inner ℝ y N + κ * ‖y‖ ^ 2| := abs_pos.2 hy
   exact (lt_min zero_lt_one h4).ne' h3
 
+/-- The order of weak limits, tested on nonnegative bounded continuous functions. -/
+private lemma WeakLim.lintegral_mono {m τ : ℕ → Measure (𝔼 d)} {m' τ' : Measure (𝔼 d)}
+    [∀ n, IsFiniteMeasure (m n)] [IsFiniteMeasure m'] [IsFiniteMeasure τ'] (hm : WeakLim m m')
+    (hτ : WeakLim τ τ') (h : ∀ n, τ n ≤ m n) (g : BoundedContinuousFunction (𝔼 d) ℝ≥0) :
+    ∫⁻ x, g x ∂τ' ≤ ∫⁻ x, g x ∂m' := by
+  have : ∀ n, IsFiniteMeasure (τ n) := fun n ↦ isFiniteMeasure_of_le (m n) (h n)
+  set G : BoundedContinuousFunction (𝔼 d) ℝ :=
+    g.comp NNReal.toReal NNReal.isometry_coe.lipschitzWith
+  have hconv : ∀ ν : Measure (𝔼 d), [IsFiniteMeasure ν] →
+      ∫⁻ x, g x ∂ν = ENNReal.ofReal (∫ x, G x ∂ν) := fun ν _ ↦
+    lintegral_coe_eq_integral _ (G.integrable ν)
+  rw [hconv τ', hconv m']
+  refine ENNReal.ofReal_le_ofReal (le_of_tendsto_of_tendsto' (hτ G) (hm G) fun n ↦ ?_)
+  exact integral_mono_measure (h n) (Filter.Eventually.of_forall fun x ↦ (g x).coe_nonneg)
+    (G.integrable _)
+
 /-- Weak limits preserve the order. -/
 theorem WeakLim.le {m τ : ℕ → Measure (𝔼 d)} {m' τ' : Measure (𝔼 d)}
     [∀ n, IsFiniteMeasure (m n)] [IsFiniteMeasure m'] [IsFiniteMeasure τ'] (hm : WeakLim m m')
     (hτ : WeakLim τ τ') (h : ∀ n, τ n ≤ m n) : τ' ≤ m' := by
-  have : ∀ n, IsFiniteMeasure (τ n) := fun n ↦ isFiniteMeasure_of_le (m n) (h n)
-  have hint : ∀ g : BoundedContinuousFunction (𝔼 d) ℝ, (∀ x, 0 ≤ g x) →
-      ∫ x, g x ∂τ' ≤ ∫ x, g x ∂m' := fun g hg ↦
-    le_of_tendsto_of_tendsto' (hτ g) (hm g) fun n ↦
-      integral_mono_measure (h n) (Filter.Eventually.of_forall hg) (g.integrable _)
-  have hclosed : ∀ F : Set (𝔼 d), IsClosed F → τ' F ≤ m' F := by
-    intro F hF
-    obtain ⟨δ, -, hδ, hδ0⟩ := exists_seq_strictAnti_tendsto (0 : ℝ)
-    have hlim := tendsto_lintegral_thickenedIndicator_of_isClosed m' hF hδ hδ0
-    refine ge_of_tendsto' hlim fun k ↦ ?_
-    set G := thickenedIndicator (hδ k) F with hG
-    have hGc : Continuous fun x ↦ (G x : ℝ) := NNReal.continuous_coe.comp G.continuous
-    have hG1 : ∀ x, ‖(G x : ℝ)‖ ≤ 1 := fun x ↦ by
-      rw [NNReal.norm_eq]
-      exact_mod_cast thickenedIndicator_le_one (hδ k) F x
-    set g : BoundedContinuousFunction (𝔼 d) ℝ :=
-      BoundedContinuousFunction.ofNormedAddCommGroup _ hGc 1 hG1
-    have hconv : ∀ ν : Measure (𝔼 d), [IsFiniteMeasure ν] →
-        ∫⁻ x, (G x : ℝ≥0∞) ∂ν = ENNReal.ofReal (∫ x, g x ∂ν) := by
-      intro ν _
-      rw [ofReal_integral_eq_lintegral_ofReal (g.integrable ν)
-        (Filter.Eventually.of_forall fun x ↦ (G x).coe_nonneg)]
-      refine lintegral_congr fun x ↦ ?_
-      exact (ENNReal.ofReal_coe_nnreal).symm
-    calc τ' F = ∫⁻ x, F.indicator 1 x ∂τ' := (lintegral_indicator_one hF.measurableSet).symm
-      _ ≤ ∫⁻ x, (G x : ℝ≥0∞) ∂τ' := by
-        refine lintegral_mono fun x ↦ ?_
-        by_cases hx : x ∈ F
-        · simp [hx, hG, thickenedIndicator_one (hδ k) F hx]
-        · simp [hx]
-      _ ≤ ∫⁻ x, (G x : ℝ≥0∞) ∂m' := by
-        rw [hconv τ', hconv m']
-        exact ENNReal.ofReal_le_ofReal (hint g fun x ↦ (G x).coe_nonneg)
+  have hclosed : ∀ F : Set (𝔼 d), IsClosed F → τ' F ≤ m' F := fun F hF ↦
+    ge_of_tendsto' (HasOuterApproxClosed.tendsto_lintegral_apprSeq hF m') fun k ↦
+      (HasOuterApproxClosed.measure_le_lintegral hF τ' k).trans
+        (hm.lintegral_mono hτ h (hF.apprSeq k))
   refine Measure.le_iff.2 fun A hA ↦ ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
   obtain ⟨F, hFA, hF, hlt⟩ := hA.exists_isClosed_lt_add (measure_ne_top τ' A)
     (ENNReal.coe_ne_zero.2 hε.ne')
@@ -417,49 +425,116 @@ def rescaled (μ : Measure (Sph d)) (T : (𝔼 d) ≃ₗᵢ[ℝ] (𝔼 d)) (z : 
     (F : Set (Sph d)) : Measure (𝔼 d) :=
   (μ (ball z s))⁻¹ • (μ.restrict F).map (blowUp T z s)
 
-private theorem isFiniteMeasure_rescaled {D : ℝ≥0} {μ : Measure (Sph d)} [IsFiniteMeasure μ]
+private lemma rescaled_apply (μ : Measure (Sph d)) (T : (𝔼 d) ≃ₗᵢ[ℝ] (𝔼 d)) (z : Sph d)
+    (s : ℝ) (F : Set (Sph d)) {A : Set (𝔼 d)} (hA : MeasurableSet A) :
+    rescaled μ T z s F A = (μ (ball z s))⁻¹ * μ (blowUp T z s ⁻¹' A ∩ F) := by
+  have hΦ := (continuous_blowUp T z s).measurable
+  rw [rescaled, smul_apply, Measure.map_apply hΦ hA, Measure.restrict_apply (hΦ hA), smul_eq_mul]
+
+private lemma rescaled_univ (μ : Measure (Sph d)) (T : (𝔼 d) ≃ₗᵢ[ℝ] (𝔼 d)) (z : Sph d) (s : ℝ)
+    (F : Set (Sph d)) : rescaled μ T z s F univ = (μ (ball z s))⁻¹ * μ F := by
+  rw [rescaled_apply μ T z s F MeasurableSet.univ, preimage_univ, univ_inter]
+
+private lemma rescaled_mono (μ : Measure (Sph d)) (T : (𝔼 d) ≃ₗᵢ[ℝ] (𝔼 d)) (z : Sph d) (s : ℝ)
+    {F G : Set (Sph d)} (h : F ⊆ G) : rescaled μ T z s F ≤ rescaled μ T z s G := by
+  refine Measure.le_iff.2 fun A hA ↦ ?_
+  rw [rescaled_apply _ _ _ _ _ hA, rescaled_apply _ _ _ _ _ hA]
+  exact mul_le_mul_right (measure_mono (inter_subset_inter_right _ h)) _
+
+private lemma rescaled_compl_eq_zero (μ : Measure (Sph d)) (T : (𝔼 d) ≃ₗᵢ[ℝ] (𝔼 d)) (z : Sph d)
+    (s : ℝ) {F : Set (Sph d)} {A : Set (𝔼 d)} (hA : MeasurableSet A)
+    (h : ∀ v ∈ F, blowUp T z s v ∈ A) : rescaled μ T z s F Aᶜ = 0 := by
+  have : blowUp T z s ⁻¹' Aᶜ ∩ F = ∅ := eq_empty_of_forall_notMem fun v hv ↦ hv.1 (h v hv.2)
+  rw [rescaled_apply _ _ _ _ _ hA.compl, this, measure_empty, mul_zero]
+
+private lemma rescaled_compl_closedBall (μ : Measure (Sph d)) (T : (𝔼 d) ≃ₗᵢ[ℝ] (𝔼 d))
+    (z : Sph d) {s : ℝ} (hs : 0 < s) {F : Set (Sph d)} {R : ℝ} (h : F ⊆ closedBall z (R * s)) :
+    rescaled μ T z s F (closedBall 0 R)ᶜ = 0 :=
+  rescaled_compl_eq_zero μ T z s measurableSet_closedBall fun v hv ↦ by
+    rw [mem_closedBall_zero_iff, norm_blowUp _ _ hs, div_le_iff₀ hs]
+    exact mem_closedBall.1 (h hv)
+
+private lemma lintegral_rescaled_le (μ : Measure (Sph d)) (T : (𝔼 d) ≃ₗᵢ[ℝ] (𝔼 d)) (z : Sph d)
+    (s : ℝ) (F : Set (Sph d)) (g : (𝔼 d) → ℝ≥0∞) :
+    ∫⁻ y, g y ∂(rescaled μ T z s F)
+      ≤ (μ (ball z s))⁻¹ * ∫⁻ v in F, g (blowUp T z s v) ∂μ := by
+  rw [rescaled, lintegral_smul_measure, smul_eq_mul]
+  exact mul_le_mul_right (lintegral_map_le _ (continuous_blowUp T z s).measurable.aemeasurable) _
+
+/-- The total mass of the rescaled restriction of a doubling measure to the ball of radius `4s`
+is between `1` and `D³`. -/
+private lemma rescaled_closedBall_univ_mem {D : ℝ≥0} {μ : Measure (Sph d)} [IsFiniteMeasure μ]
     (h0 : μ ≠ 0) (hμ : MDoubling D μ) (T : (𝔼 d) ≃ₗᵢ[ℝ] (𝔼 d)) (z : Sph d) {s : ℝ}
-    (hs : 0 < s) (F : Set (Sph d)) : IsFiniteMeasure (rescaled μ T z s F) :=
-  Measure.smul_finite _ (ENNReal.inv_ne_top.2 (hμ.measure_ball_pos h0 z hs).ne')
+    (hs : 0 < s) :
+    ((1 : ℝ≥0) : ℝ≥0∞) ≤ rescaled μ T z s (closedBall z (4 * s)) univ ∧
+      rescaled μ T z s (closedBall z (4 * s)) univ ≤ ((D ^ 3 : ℝ≥0) : ℝ≥0∞) := by
+  have hb0 : μ (ball z s) ≠ 0 := (hμ.measure_ball_pos h0 z hs).ne'
+  have hbt : μ (ball z s) ≠ ∞ := measure_ne_top _ _
+  rw [rescaled_univ, ENNReal.coe_one, ENNReal.coe_pow]
+  constructor
+  · rw [← ENNReal.inv_mul_cancel hb0 hbt]
+    exact mul_le_mul_right
+      (measure_mono (ball_subset_closedBall.trans (closedBall_subset_closedBall (by linarith)))) _
+  · have h1 : μ (closedBall z (4 * s)) ≤ (D : ℝ≥0∞) ^ 3 * μ (ball z s) :=
+      (measure_mono (closedBall_subset_ball (by linarith))).trans
+        (hμ.measure_ball_le z (s := 8 * s) 3 (by norm_num))
+    refine (mul_le_mul_right h1 _).trans_eq ?_
+    rw [mul_left_comm, ENNReal.inv_mul_cancel hb0 hbt, mul_one]
 
-private theorem exists_cutoff (y : 𝔼 d) {r R : ℝ} (h : r < R) :
-    ∃ g : BoundedContinuousFunction (𝔼 d) ℝ, (∀ x, 0 ≤ g x) ∧ (∀ x, g x ≤ 1) ∧
-      (∀ x, dist x y ≤ r → g x = 1) ∧ (∀ x, R ≤ dist x y → g x = 0) := by
-  have hR : 0 < R - r := sub_pos.2 h
-  set f : (𝔼 d) → ℝ := fun x ↦ max 0 (min 1 ((R - dist x y) / (R - r))) with hf
-  have hf0 : ∀ x, 0 ≤ f x := fun x ↦ le_max_left _ _
-  have hf1 : ∀ x, f x ≤ 1 := fun x ↦ max_le zero_le_one (min_le_left _ _)
-  refine ⟨BoundedContinuousFunction.ofNormedAddCommGroup f (by fun_prop) 1
-    (fun x ↦ by rw [Real.norm_of_nonneg (hf0 x)]; exact hf1 x), hf0, hf1, ?_, ?_⟩
-  · intro x hx
-    change f x = 1
-    have : 1 ≤ (R - dist x y) / (R - r) := by
-      rw [le_div_iff₀ hR]
+/-- The total mass of the rescaled restriction to a set of density at least `ρ` in the ball of
+radius `s` is between `ρ` and `1`. -/
+private lemma rescaled_inter_univ_mem {D : ℝ≥0} {μ : Measure (Sph d)} [IsFiniteMeasure μ]
+    (h0 : μ ≠ 0) (hμ : MDoubling D μ) (T : (𝔼 d) ≃ₗᵢ[ℝ] (𝔼 d)) (z : Sph d) {s : ℝ}
+    (hs : 0 < s) {ρ : ℝ≥0} {E : Set (Sph d)} (hdense : ρ * μ (ball z s) ≤ μ (E ∩ ball z s)) :
+    (ρ : ℝ≥0∞) ≤ rescaled μ T z s (E ∩ ball z s) univ ∧
+      rescaled μ T z s (E ∩ ball z s) univ ≤ ((1 : ℝ≥0) : ℝ≥0∞) := by
+  have hb0 : μ (ball z s) ≠ 0 := (hμ.measure_ball_pos h0 z hs).ne'
+  have hbt : μ (ball z s) ≠ ∞ := measure_ne_top _ _
+  rw [rescaled_univ, ENNReal.coe_one]
+  constructor
+  · have := mul_le_mul_right hdense (μ (ball z s))⁻¹
+    rwa [mul_left_comm, ENNReal.inv_mul_cancel hb0 hbt, mul_one] at this
+  · rw [← ENNReal.inv_mul_cancel hb0 hbt]
+    exact mul_le_mul_right (measure_mono inter_subset_right) _
+
+/-- The doubling inequality of the rescaled measure at a point `y` close to the image of `v`. -/
+private lemma rescaled_ball_le {D : ℝ≥0} {μ : Measure (Sph d)} (hμ : MDoubling D μ)
+    (T : (𝔼 d) ≃ₗᵢ[ℝ] (𝔼 d)) (z : Sph d) {s : ℝ} (hs : 0 < s) {y : 𝔼 d} (hy1 : ‖y‖ ≤ 5 / 4)
+    {t : ℝ} (ht : 0 < t) (ht1 : t ≤ 1 / 2) {v : Sph d} (hv : dist (blowUp T z s v) y < t / 4) :
+    rescaled μ T z s (closedBall z (4 * s)) (ball y (5 * t / 2))
+      ≤ (D : ℝ≥0∞) ^ 3 * rescaled μ T z s (closedBall z (4 * s)) (closedBall y (3 * t / 4)) := by
+  set Φ := blowUp T z s with hΦ
+  have hsub : ball v (t / 2 * s) ⊆ closedBall z (4 * s) := by
+    intro w hw
+    have h1 : dist v z = ‖Φ v‖ * s := by
+      rw [hΦ, norm_blowUp _ _ hs, div_mul_cancel₀ _ hs.ne']
+    have h2 : ‖Φ v‖ ≤ 3 / 2 := by
+      have := norm_le_norm_add_norm_sub' (Φ v) y
+      rw [← dist_eq_norm] at this
       linarith
-    simp only [hf, min_eq_left this, max_eq_right zero_le_one]
-  · intro x hx
-    change f x = 0
-    have : (R - dist x y) / (R - r) ≤ 0 :=
-      div_nonpos_of_nonpos_of_nonneg (by linarith) hR.le
-    exact max_eq_left ((min_le_right _ _).trans this)
-
-private theorem measureReal_le_integral_of_cutoff {m : Measure (𝔼 d)} [IsFiniteMeasure m]
-    (g : BoundedContinuousFunction (𝔼 d) ℝ) (h0 : ∀ x, 0 ≤ g x) {A : Set (𝔼 d)}
-    (hA : MeasurableSet A) (h1 : ∀ x ∈ A, g x = 1) : m.real A ≤ ∫ x, g x ∂m := by
-  rw [← integral_indicator_one hA]
-  refine integral_mono ((integrable_const 1).indicator hA) (g.integrable m) fun x ↦ ?_
-  by_cases hx : x ∈ A
-  · simp [hx, h1 x hx]
-  · simp [hx, h0 x]
-
-private theorem integral_le_measureReal_of_cutoff {m : Measure (𝔼 d)} [IsFiniteMeasure m]
-    (g : BoundedContinuousFunction (𝔼 d) ℝ) (h1 : ∀ x, g x ≤ 1) {A : Set (𝔼 d)}
-    (hA : MeasurableSet A) (h0 : ∀ x ∉ A, g x = 0) : ∫ x, g x ∂m ≤ m.real A := by
-  rw [← integral_indicator_one hA]
-  refine integral_mono (g.integrable m) ((integrable_const 1).indicator hA) fun x ↦ ?_
-  by_cases hx : x ∈ A
-  · simp [hx, h1 x]
-  · simp [hx, h0 x hx]
+    rw [mem_ball] at hw
+    rw [mem_closedBall]
+    have h3 := dist_triangle w v z
+    have h4 := mul_le_mul_of_nonneg_right h2 hs.le
+    have h5 : t / 2 * s ≤ 1 / 4 * s := mul_le_mul_of_nonneg_right (by linarith) hs.le
+    linarith
+  have key : rescaled μ T z s (closedBall z (4 * s)) (ball (Φ v) (3 * t))
+      ≤ (D : ℝ≥0∞) ^ 3 * rescaled μ T z s (closedBall z (4 * s)) (ball (Φ v) (t / 2)) := by
+    rw [rescaled_apply _ _ _ _ _ measurableSet_ball, rescaled_apply _ _ _ _ _ measurableSet_ball,
+      hΦ, preimage_blowUp_ball _ _ hs, preimage_blowUp_ball _ _ hs, inter_eq_left.2 hsub,
+      mul_left_comm]
+    refine mul_le_mul_right ?_ _
+    refine (measure_mono inter_subset_left).trans (hμ.measure_ball_le v 3 ?_)
+    have := mul_pos ht hs
+    linarith
+  have s1 : ball y (5 * t / 2) ⊆ ball (Φ v) (3 * t) := by
+    refine ball_subset_ball' ?_
+    rw [dist_comm]
+    linarith
+  have s2 : ball (Φ v) (t / 2) ⊆ closedBall y (3 * t / 4) := by
+    refine ball_subset_closedBall.trans (closedBall_subset_closedBall' ?_)
+    linarith
+  exact (measure_mono s1).trans (key.trans (mul_le_mul_right (measure_mono s2) _))
 
 /-- The limit of the rescaled measures is doubling. -/
 theorem WeakLim.measure_ball_le {D : ℝ≥0} {N : 𝔼 d} (hN : ‖N‖ = 1) {μ : ℕ → Measure (Sph d)}
@@ -472,81 +547,50 @@ theorem WeakLim.measure_ball_le {D : ℝ≥0} {N : 𝔼 d} (hN : ‖N‖ = 1) {�
     m' (ball y (2 * t)) ≤ D ^ 3 * m' (closedBall y t) := by
   obtain ⟨v, hv⟩ := exists_tendsto_blowUp hN hT hs hκ hy
   set m : ℕ → Measure (𝔼 d) := fun n ↦
-    rescaled (μ n) (T n) (z n) (s n) (closedBall (z n) (4 * s n)) with hm
+    rescaled (μ n) (T n) (z n) (s n) (closedBall (z n) (4 * s n))
   have : ∀ n, IsFiniteMeasure (m n) := fun n ↦
-    isFiniteMeasure_rescaled (h0 n) (hμ n) (T n) (z n) (hs n) _
-  obtain ⟨g₁, g₁0, g₁1, g₁in, g₁out⟩ := exists_cutoff y (r := 2 * t) (R := 5 * t / 2) (by linarith)
-  obtain ⟨g₂, g₂0, g₂1, g₂in, g₂out⟩ := exists_cutoff y (r := 3 * t / 4) (R := t) (by linarith)
+    ⟨(rescaled_closedBall_univ_mem (h0 n) (hμ n) (T n) (z n) (hs n)).2.trans_lt
+      ENNReal.coe_lt_top⟩
+  -- continuous cutoffs between the indicators of balls
+  obtain ⟨g₁, g₁out, g₁in, g₁I⟩ := exists_bounded_zero_one_of_closed
+    (isOpen_ball (x := y) (ε := 5 * t / 2)).isClosed_compl
+    (isClosed_closedBall (x := y) (ε := 2 * t))
+    (disjoint_compl_left_iff_subset.2 (closedBall_subset_ball (by linarith)))
+  obtain ⟨g₂, g₂out, g₂in, g₂I⟩ := exists_bounded_zero_one_of_closed
+    (isOpen_ball (x := y) (ε := t)).isClosed_compl
+    (isClosed_closedBall (x := y) (ε := 3 * t / 4))
+    (disjoint_compl_left_iff_subset.2 (closedBall_subset_ball (by linarith)))
+  have lower : ∀ (ν : Measure (𝔼 d)) [IsFiniteMeasure ν] (g : BoundedContinuousFunction (𝔼 d) ℝ),
+      (∀ x, g x ∈ Icc (0 : ℝ) 1) → ∀ A : Set (𝔼 d), EqOn g 1 A →
+        ν A ≤ ENNReal.ofReal (∫ x, g x ∂ν) := by
+    intro ν _ g hg A hA
+    have h1 := mul_meas_ge_le_integral_of_nonneg (Filter.Eventually.of_forall fun x ↦ (hg x).1)
+      (g.integrable ν) 1
+    rw [one_mul] at h1
+    calc ν A ≤ ν {x | 1 ≤ g x} := measure_mono fun x hx ↦ (hA hx).ge
+      _ = ENNReal.ofReal (ν.real {x | 1 ≤ g x}) := (ofReal_measureReal (measure_ne_top _ _)).symm
+      _ ≤ _ := ENNReal.ofReal_le_ofReal h1
+  have upper : ∀ (ν : Measure (𝔼 d)) (g : BoundedContinuousFunction (𝔼 d) ℝ),
+      (∀ x, g x ∈ Icc (0 : ℝ) 1) → ∀ U : Set (𝔼 d), EqOn g 0 Uᶜ →
+        ENNReal.ofReal (∫ x, g x ∂ν) ≤ ν U :=
+    fun ν g hg U hU ↦ integral_le_measure (fun x _ ↦ (hg x).2) fun x hx ↦ (hU hx).le
   have hev : ∀ᶠ n in Filter.atTop,
       ∫ x, g₁ x ∂(m n) ≤ (D : ℝ) ^ 3 * ∫ x, g₂ x ∂(m n) := by
     filter_upwards [Metric.tendsto_nhds.1 hv (t / 4) (by linarith)] with n hn
-    set Φ := blowUp (T n) (z n) (s n) with hΦ
-    have hΦm : Measurable Φ := (continuous_blowUp _ _ _).measurable
-    have hmeas : ∀ B : Set (𝔼 d), MeasurableSet B → m n B
-        = (μ n (ball (z n) (s n)))⁻¹ * μ n (Φ ⁻¹' B ∩ closedBall (z n) (4 * s n)) := by
-      intro B hB
-      simp only [hm, rescaled]
-      rw [smul_apply, Measure.map_apply hΦm hB,
-        Measure.restrict_apply (hΦm hB), smul_eq_mul]
-    have hsub : ball (v n) (t / 2 * s n) ⊆ closedBall (z n) (4 * s n) := by
-      intro w hw
-      have h1 : dist (v n) (z n) = ‖Φ (v n)‖ * s n := by
-        rw [hΦ, norm_blowUp _ _ (hs n), div_mul_cancel₀ _ (hs n).ne']
-      have h2 : ‖Φ (v n)‖ ≤ 3 / 2 := by
-        have := norm_le_norm_add_norm_sub' (Φ (v n)) y
-        rw [← dist_eq_norm] at this
-        linarith
-      rw [mem_ball] at hw
-      rw [mem_closedBall]
-      have h3 := dist_triangle w (v n) (z n)
-      have h4 := mul_le_mul_of_nonneg_right h2 (hs n).le
-      have h5 : t / 2 * s n ≤ 1 / 4 * s n :=
-        mul_le_mul_of_nonneg_right (by linarith) (hs n).le
-      linarith [hs n]
-    have key : m n (ball (Φ (v n)) (3 * t)) ≤ (D : ℝ≥0∞) ^ 3 * m n (ball (Φ (v n)) (t / 2)) := by
-      rw [hmeas _ measurableSet_ball, hmeas _ measurableSet_ball, hΦ,
-        preimage_blowUp_ball _ _ (hs n), preimage_blowUp_ball _ _ (hs n),
-        inter_eq_left.2 hsub, mul_left_comm]
-      gcongr
-      refine (measure_mono inter_subset_left).trans ((hμ n).measure_ball_le (v n) 3 ?_)
-      have := mul_pos ht (hs n)
-      nlinarith
-    have keyr : (m n).real (ball (Φ (v n)) (3 * t))
-        ≤ (D : ℝ) ^ 3 * (m n).real (ball (Φ (v n)) (t / 2)) := by
-      have := ENNReal.toReal_mono (ENNReal.mul_ne_top (ENNReal.pow_ne_top ENNReal.coe_ne_top)
-        (measure_ne_top _ _)) key
-      rwa [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.coe_toReal] at this
-    have s1 : ball y (5 * t / 2) ⊆ ball (Φ (v n)) (3 * t) := by
-      refine ball_subset_ball' ?_
-      rw [dist_comm]
-      linarith
-    have s2 : ball (Φ (v n)) (t / 2) ⊆ closedBall y (3 * t / 4) := by
-      refine ball_subset_closedBall.trans (closedBall_subset_closedBall' ?_)
-      linarith
-    calc ∫ x, g₁ x ∂(m n) ≤ (m n).real (ball y (5 * t / 2)) :=
-          integral_le_measureReal_of_cutoff g₁ g₁1 measurableSet_ball fun x hx ↦
-            g₁out x (not_lt.1 hx)
-      _ ≤ (m n).real (ball (Φ (v n)) (3 * t)) := measureReal_mono s1
-      _ ≤ (D : ℝ) ^ 3 * (m n).real (ball (Φ (v n)) (t / 2)) := keyr
-      _ ≤ (D : ℝ) ^ 3 * (m n).real (closedBall y (3 * t / 4)) := by
-        exact mul_le_mul_of_nonneg_left (measureReal_mono s2) (by positivity)
-      _ ≤ (D : ℝ) ^ 3 * ∫ x, g₂ x ∂(m n) := by
-        gcongr
-        exact measureReal_le_integral_of_cutoff g₂ g₂0 measurableSet_closedBall fun x hx ↦
-          g₂in x hx
+    have h := (upper (m n) g₁ g₁I _ g₁out).trans
+      ((rescaled_ball_le (hμ n) (T n) (z n) (hs n) hy1 ht ht1 hn).trans
+        (mul_le_mul_right (lower (m n) g₂ g₂I _ g₂in) _))
+    rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_pow D.coe_nonneg,
+      ← ENNReal.ofReal_mul (by positivity)] at h
+    exact (ENNReal.ofReal_le_ofReal_iff
+      (mul_nonneg (by positivity) (integral_nonneg fun x ↦ (g₂I x).1))).1 h
   have hlim := le_of_tendsto_of_tendsto (h g₁) ((h g₂).const_mul ((D : ℝ) ^ 3)) hev
-  have hr : m'.real (ball y (2 * t)) ≤ (D : ℝ) ^ 3 * m'.real (closedBall y t) := by
-    calc m'.real (ball y (2 * t)) ≤ ∫ x, g₁ x ∂m' :=
-          measureReal_le_integral_of_cutoff g₁ g₁0 measurableSet_ball fun x hx ↦
-            g₁in x (mem_ball.1 hx).le
-      _ ≤ (D : ℝ) ^ 3 * ∫ x, g₂ x ∂m' := hlim
-      _ ≤ (D : ℝ) ^ 3 * m'.real (closedBall y t) := by
-        gcongr
-        exact integral_le_measureReal_of_cutoff g₂ g₂1 measurableSet_closedBall fun x hx ↦
-          g₂out x (not_le.1 hx).le
-  have := ENNReal.ofReal_le_ofReal hr
-  rwa [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow D.coe_nonneg,
-    ENNReal.ofReal_coe_nnreal, ofReal_measureReal, ofReal_measureReal] at this
+  refine (lower m' g₁ g₁I _ (g₁in.mono ball_subset_closedBall)).trans
+    ((ENNReal.ofReal_le_ofReal hlim).trans ?_)
+  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow D.coe_nonneg,
+    ENNReal.ofReal_coe_nnreal]
+  exact mul_le_mul_right (upper m' g₂ g₂I _ fun x hx ↦ g₂out fun h ↦
+    hx (ball_subset_closedBall h)) _
 
 /-- Integrals of uniformly convergent functions against weakly convergent measures. -/
 theorem WeakLim.lintegral_eq_zero {τ : ℕ → Measure (𝔼 d)} {τ' : Measure (𝔼 d)}
@@ -637,85 +681,34 @@ theorem exists_limit_measures (D : ℝ≥0) {r : ℝ} {ρ : ℝ≥0} (hρ : 0 < 
             ENNReal.ofReal (g n (blowUp (T (φ n)) (z (φ n)) (s (φ n)) v)) ∂(μ (φ n)))
               Filter.atTop = 0 →
           ∫⁻ y, ENNReal.ofReal (g' y) ∂τ = 0 := by
-  set B : ℕ → Set (Sph d) := fun n ↦ ball (z n) (s n)
-  set Φ : ℕ → Sph d → 𝔼 d := fun n ↦ blowUp (T n) (z n) (s n) with hΦ
   set m : ℕ → Measure (𝔼 d) := fun n ↦
-    rescaled (μ n) (T n) (z n) (s n) (closedBall (z n) (4 * s n)) with hm
+    rescaled (μ n) (T n) (z n) (s n) (closedBall (z n) (4 * s n))
   set τ : ℕ → Measure (𝔼 d) := fun n ↦
-    rescaled (μ n) (T n) (z n) (s n) (E n ∩ ball (z n) (s n)) with hτ
-  have hΦm : ∀ n, Measurable (Φ n) := fun n ↦ (continuous_blowUp _ _ _).measurable
-  have hb0 : ∀ n, μ n (B n) ≠ 0 := fun n ↦ ((hμ n).measure_ball_pos (h0 n) (z n) (hs n)).ne'
-  have hbt : ∀ n, μ n (B n) ≠ ∞ := fun n ↦ measure_ne_top _ _
-  have happ : ∀ (n : ℕ) (F : Set (Sph d)) (A : Set (𝔼 d)), MeasurableSet A →
-      rescaled (μ n) (T n) (z n) (s n) F A = (μ n (B n))⁻¹ * (μ n).restrict F (Φ n ⁻¹' A) := by
-    intro n F A hA
-    rw [rescaled, smul_apply, Measure.map_apply (hΦm n) hA, smul_eq_mul]
-  have hsupp : ∀ (n : ℕ) (F : Set (Sph d)) (A : Set (𝔼 d)), MeasurableSet A →
-      Φ n ⁻¹' Aᶜ ∩ F = ∅ → rescaled (μ n) (T n) (z n) (s n) F Aᶜ = 0 := by
-    intro n F A hA h
-    rw [happ n F _ hA.compl, Measure.restrict_apply (hΦm n hA.compl), h, measure_empty, mul_zero]
-  have hBF : ∀ n, B n ⊆ closedBall (z n) (4 * s n) := fun n ↦
+    rescaled (μ n) (T n) (z n) (s n) (E n ∩ ball (z n) (s n))
+  have hmI := fun n ↦ rescaled_closedBall_univ_mem (h0 n) (hμ n) (T n) (z n) (hs n)
+  have hτI := fun n ↦ rescaled_inter_univ_mem (h0 n) (hμ n) (T n) (z n) (hs n) (hdense n)
+  have hτm : ∀ n, τ n ≤ m n := fun n ↦ rescaled_mono _ _ _ _ <| inter_subset_right.trans <|
     ball_subset_closedBall.trans (closedBall_subset_closedBall (by linarith [hs n]))
-  have hmu : ∀ n, m n univ = (μ n (B n))⁻¹ * μ n (closedBall (z n) (4 * s n)) := fun n ↦ by
-    rw [hm]
-    beta_reduce
-    rw [happ n _ _ MeasurableSet.univ, preimage_univ, Measure.restrict_apply_univ]
-  have hτu : ∀ n, τ n univ = (μ n (B n))⁻¹ * μ n (E n ∩ B n) := fun n ↦ by
-    rw [hτ]
-    beta_reduce
-    rw [happ n _ _ MeasurableSet.univ, preimage_univ, Measure.restrict_apply_univ]
-  have hmI : ∀ n, ((1 : ℝ≥0) : ℝ≥0∞) ≤ m n univ ∧ m n univ ≤ ((D ^ 3 : ℝ≥0) : ℝ≥0∞) := by
-    intro n
-    rw [hmu n, ENNReal.coe_one, ENNReal.coe_pow]
-    constructor
-    · rw [← ENNReal.inv_mul_cancel (hb0 n) (hbt n)]
-      exact mul_le_mul_right (measure_mono (hBF n)) _
-    · have h1 : μ n (closedBall (z n) (4 * s n)) ≤ (D : ℝ≥0∞) ^ 3 * μ n (B n) :=
-        (measure_mono (closedBall_subset_ball (by linarith [hs n]))).trans
-          ((hμ n).measure_ball_le (z n) (s := 8 * s n) 3 (by norm_num))
-      refine (mul_le_mul_right h1 _).trans_eq ?_
-      rw [mul_left_comm, ENNReal.inv_mul_cancel (hb0 n) (hbt n), mul_one]
-  have hτI : ∀ n, (ρ : ℝ≥0∞) ≤ τ n univ ∧ τ n univ ≤ ((1 : ℝ≥0) : ℝ≥0∞) := by
-    intro n
-    rw [hτu n, ENNReal.coe_one]
-    constructor
-    · have := mul_le_mul_right (hdense n) (μ n (B n))⁻¹
-      rwa [mul_left_comm, ENNReal.inv_mul_cancel (hb0 n) (hbt n), mul_one] at this
-    · rw [← ENNReal.inv_mul_cancel (hb0 n) (hbt n)]
-      exact mul_le_mul_right (measure_mono inter_subset_right) _
-  have hτm : ∀ n, τ n ≤ m n := fun n ↦ by
-    refine Measure.le_iff.2 fun A hA ↦ ?_
-    rw [hτ, hm]
-    beta_reduce
-    rw [happ n _ _ hA, happ n _ _ hA]
-    exact mul_le_mul_right (Measure.restrict_mono (inter_subset_right.trans (hBF n)) le_rfl _) _
   have hmfin : ∀ n, IsFiniteMeasure (m n) := fun n ↦
     ⟨(hmI n).2.trans_lt ENNReal.coe_lt_top⟩
   have hτfin : ∀ n, IsFiniteMeasure (τ n) := fun n ↦
     ⟨(hτI n).2.trans_lt ENNReal.coe_lt_top⟩
-  have hm4 : ∀ n, m n (closedBall 0 4)ᶜ = 0 := fun n ↦ by
-    refine hsupp n _ _ measurableSet_closedBall (eq_empty_of_forall_notMem fun v hv ↦ hv.1 ?_)
-    rw [mem_closedBall_zero_iff, hΦ]
-    beta_reduce
-    rw [norm_blowUp _ _ (hs n), div_le_iff₀ (hs n)]
-    exact mem_closedBall.1 hv.2
-  have hτ1 : ∀ n, τ n (closedBall 0 1)ᶜ = 0 := fun n ↦ by
-    refine hsupp n _ _ measurableSet_closedBall (eq_empty_of_forall_notMem fun v hv ↦ hv.1 ?_)
-    rw [mem_closedBall_zero_iff, hΦ]
-    beta_reduce
-    rw [norm_blowUp _ _ (hs n), div_le_iff₀ (hs n), one_mul]
-    exact (mem_ball.1 hv.2.2).le
-  have hquad : ∀ (κ : ℝ), MeasurableSet (quadric N κ) := fun κ ↦
-    (isClosed_eq (by fun_prop) continuous_const).measurableSet
-  have hmq : ∀ n, m n (quadric N (s n))ᶜ = 0 := fun n ↦ by
-    refine hsupp n _ _ (hquad _) (eq_empty_of_forall_notMem fun v hv ↦ hv.1 ?_)
-    exact blowUp_mem_quadric (hT n) (hs n) v
+  have hm4 : ∀ n, m n (closedBall 0 4)ᶜ = 0 := fun n ↦
+    rescaled_compl_closedBall _ _ _ (hs n) Subset.rfl
+  have hτ1 : ∀ n, τ n (closedBall 0 1)ᶜ = 0 := fun n ↦
+    rescaled_compl_closedBall _ _ _ (hs n) <| by
+      rw [one_mul]
+      exact inter_subset_right.trans ball_subset_closedBall
+  have hmq : ∀ n, m n (quadric N (s n))ᶜ = 0 := fun n ↦
+    rescaled_compl_eq_zero _ _ _ _ (isClosed_eq (by fun_prop) continuous_const).measurableSet
+      fun v _ ↦ blowUp_mem_quadric (hT n) (hs n) v
+  -- three subsequences: for the measures, for their restrictions and for the radii
   obtain ⟨φ₁, m', hφ₁, -, hm'b, -, hm'lim⟩ := exists_subseq_weakLim zero_lt_one hmI hm4
   obtain ⟨φ₂, τ', hφ₂, hτ'a, hτ'b, hτ'1, hτ'lim⟩ :=
     exists_subseq_weakLim hρ (m := fun n ↦ τ (φ₁ n)) (fun n ↦ hτI (φ₁ n)) (fun n ↦ hτ1 (φ₁ n))
   obtain ⟨κ, hκ, φ₃, hφ₃, hκlim⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := r)).tendsto_subseq
     (x := fun n ↦ s (φ₁ (φ₂ n))) fun n ↦ ⟨(hs _).le, hsr _⟩
-  set φ : ℕ → ℕ := fun n ↦ φ₁ (φ₂ (φ₃ n)) with hφ
+  set φ : ℕ → ℕ := fun n ↦ φ₁ (φ₂ (φ₃ n))
   have hφm : StrictMono φ := hφ₁.comp (hφ₂.comp hφ₃)
   have hmlim : WeakLim (fun n ↦ m (φ n)) m' := fun g ↦
     (hm'lim g).comp (hφ₂.comp hφ₃).tendsto_atTop
@@ -737,9 +730,146 @@ theorem exists_limit_measures (D : ℝ≥0) {r : ℝ} {ρ : ℝ≥0} (hρ : 0 < 
     exact hρ.ne' (ENNReal.coe_eq_zero.1 (nonpos_iff_eq_zero.1 hτ'a))
   · intro g g' hg' hg hlim
     refine hτlim.lintegral_eq_zero (fun n ↦ hτ1 _) hτ'1 hg' hg (le_antisymm ?_ zero_le)
-    refine (Filter.liminf_le_liminf (Filter.Eventually.of_forall fun n ↦ ?_)).trans_eq hlim
-    simp only [hτ, rescaled, lintegral_smul_measure, smul_eq_mul]
-    exact mul_le_mul_right (lintegral_map_le _ (hΦm _).aemeasurable) _
+    exact (Filter.liminf_le_liminf (Filter.Eventually.of_forall fun n ↦
+      lintegral_rescaled_le _ _ _ _ _ _)).trans_eq hlim
+
+/-- The change of variables `y ↦ z + s T y`, from the ball of radius `2` to the ball of centre `z`
+and radius `2s`. -/
+private lemma exists_setLIntegral_ball_rescale (T : (𝔼 d) ≃ₗᵢ[ℝ] (𝔼 d)) (z : 𝔼 d) {s : ℝ}
+    (hs : 0 < s) : ∃ k : ℝ≥0∞, ∀ F : (𝔼 d) → ℝ≥0∞,
+      ∫⁻ y in ball (0 : 𝔼 d) 2, F (z + s • T y) = k * ∫⁻ x in ball z (2 * s), F x := by
+  set e : (𝔼 d) ≃ᵐ (𝔼 d) := ((T.toHomeomorph.trans (Homeomorph.smulOfNeZero s hs.ne')).trans
+    (Homeomorph.addLeft z)).toMeasurableEquiv
+  have heap : ∀ y, e y = z + s • T y := fun y ↦ rfl
+  obtain ⟨k, hk⟩ : ∃ k : ℝ≥0∞, volume.map e = k • volume := by
+    refine ⟨ENNReal.ofReal |(s ^ Module.finrank ℝ (𝔼 d))⁻¹|, ?_⟩
+    have h1 : (e : (𝔼 d) → 𝔼 d) = (fun x ↦ z + x) ∘ (fun x ↦ s • x) ∘ T := rfl
+    rw [h1, ← Measure.map_map (by fun_prop) (by fun_prop),
+      ← Measure.map_map (by fun_prop) T.continuous.measurable, T.measurePreserving.map_eq,
+      Measure.map_addHaar_smul volume hs.ne', Measure.map_smul _ (by fun_prop),
+      map_add_left_eq_self]
+  have hpre : e ⁻¹' ball z (2 * s) = ball 0 2 := by
+    ext y
+    rw [mem_preimage, heap, mem_ball, dist_self_add_left, norm_smul,
+      LinearIsometryEquiv.norm_map, Real.norm_of_nonneg hs.le, mul_comm 2, mem_ball_zero_iff,
+      mul_lt_mul_iff_right₀ hs]
+  refine ⟨k, fun F ↦ ?_⟩
+  simp only [← heap]
+  rw [← hpre, ← lintegral_map_equiv F e, ← e.restrict_map, hk, Measure.restrict_smul,
+    lintegral_smul_measure, smul_eq_mul]
+
+/-- Rescaling a harmonic function on the ball of radius `2s` gives one on the ball of radius `2`. -/
+private lemma harmonicOnNhd_rescale (T : (𝔼 d) ≃ₗᵢ[ℝ] (𝔼 d)) {z : 𝔼 d} {s : ℝ} (hs : 0 < s)
+    {h : (𝔼 d) → ℂ} (hh : InnerProductSpace.HarmonicOnNhd h (ball z (2 * s))) (c : ℂ) :
+    InnerProductSpace.HarmonicOnNhd (fun y ↦ c * h (z + s • T y)) (ball 0 2) := by
+  have h1 := (TauCeti.harmonicOnNhd_comp_const_add_smul_iff z hs.ne').2 hh
+  have h2 := (TauCeti.harmonicOnNhd_comp_linearIsometryEquiv_right_iff T).2 h1
+  refine (h2.mono fun y hy ↦ ?_).comp_CLM (ContinuousLinearMap.mul ℝ ℂ c)
+  rw [mem_ball_zero_iff] at hy
+  rw [mem_preimage, mem_preimage, mem_ball, dist_self_add_left, norm_smul,
+    LinearIsometryEquiv.norm_map, Real.norm_of_nonneg hs.le, mul_comm 2]
+  exact mul_lt_mul_of_pos_left hy hs
+
+/-- The `L^p` norm of the rescaled function normalized by its value at the centre is bounded if
+`|h(z)|^p` is comparable to the mean of `|h|^p`. -/
+private lemma lintegral_rescale_le (T : (𝔼 d) ≃ₗᵢ[ℝ] (𝔼 d)) {z : 𝔼 d} {s : ℝ} (hs : 0 < s)
+    {p : ℝ} (hp : 0 < p) {ε : ℝ≥0} (hε : 0 < ε) {h : (𝔼 d) → ℂ} (hz : h z ≠ 0)
+    (hmean : ε * ⨍⁻ x in ball z (2 * s), ‖h x‖ₑ ^ p ≤ ‖h z‖ₑ ^ p) :
+    ∫⁻ y in ball (0 : 𝔼 d) 2, ‖(h z)⁻¹ * h (z + s • T y)‖ₑ ^ p
+      ≤ ((volume (ball (0 : 𝔼 d) 2)).toNNReal / ε : ℝ≥0) := by
+  obtain ⟨k, hk⟩ := exists_setLIntegral_ball_rescale T z hs
+  set H := ‖h z‖ₑ ^ p
+  have hH0 : H ≠ 0 := (ENNReal.rpow_pos (eNorm_pos.2 hz) eNorm_ne_top).ne'
+  have hHt : H ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hp.le eNorm_ne_top
+  have hvol : volume (ball (0 : 𝔼 d) 2) = k * volume (ball z (2 * s)) := by
+    simpa using hk fun _ ↦ 1
+  have hV0 : volume (ball z (2 * s)) ≠ 0 := (measure_ball_pos _ _ (mul_pos two_pos hs)).ne'
+  have hVt : volume (ball z (2 * s)) ≠ ∞ := measure_ball_lt_top.ne
+  have hI : ∫⁻ x in ball z (2 * s), ‖h x‖ₑ ^ p ≤ H * volume (ball z (2 * s)) / ε := by
+    rw [ENNReal.le_div_iff_mul_le (Or.inl (ENNReal.coe_ne_zero.2 hε.ne'))
+      (Or.inl ENNReal.coe_ne_top), mul_comm,
+      ← ENNReal.div_le_iff_le_mul (Or.inl hV0) (Or.inl hVt), mul_div_assoc, ← setLAverage_eq]
+    exact hmean
+  calc ∫⁻ y in ball (0 : 𝔼 d) 2, ‖(h z)⁻¹ * h (z + s • T y)‖ₑ ^ p
+      = H⁻¹ * ∫⁻ y in ball (0 : 𝔼 d) 2, ‖h (z + s • T y)‖ₑ ^ p := by
+        rw [← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 hH0)]
+        refine lintegral_congr fun y ↦ ?_
+        rw [eNorm_mul, ENNReal.mul_rpow_of_nonneg _ _ hp.le, eNorm_inv hz, ENNReal.inv_rpow]
+    _ ≤ H⁻¹ * (k * (H * volume (ball z (2 * s)) / ε)) := by
+        rw [hk fun x ↦ ‖h x‖ₑ ^ p]
+        exact mul_le_mul_right (mul_le_mul_right hI _) _
+    _ = _ := by
+        rw [ENNReal.coe_div hε.ne', ENNReal.coe_toNNReal measure_ball_lt_top.ne, hvol]
+        simp only [div_eq_mul_inv]
+        calc _ = (H⁻¹ * H) * (k * volume (ball z (2 * s)) * (ε : ℝ≥0∞)⁻¹) := by ring
+          _ = _ := by rw [ENNReal.inv_mul_cancel hH0 hHt, one_mul]
+
+/-- The integral of the normalized rescaled function on the blow-up is the integral of `h`
+divided by its value at the centre. -/
+private lemma setLIntegral_rescale_blowUp (μ : Measure (Sph d)) (T : (𝔼 d) ≃ₗᵢ[ℝ] (𝔼 d))
+    (z : Sph d) {s : ℝ} (hs : 0 < s) {p : ℝ} (hp : 0 ≤ p) {h : (𝔼 d) → ℂ} (hz : h z ≠ 0)
+    (S : Set (Sph d)) :
+    ∫⁻ v in S, ENNReal.ofReal
+        (‖(h z)⁻¹ * h ((z : 𝔼 d) + s • T (blowUp T z s v))‖ ^ p) ∂μ
+      = (‖h z‖ₑ ^ p)⁻¹ * ∫⁻ v in S, ‖h v‖ₑ ^ p ∂μ := by
+  rw [← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2
+    (ENNReal.rpow_pos (eNorm_pos.2 hz) eNorm_ne_top).ne')]
+  refine lintegral_congr fun v ↦ ?_
+  have h1 : (z : 𝔼 d) + s • T (blowUp T z s v) = v := by
+    rw [blowUp, map_smul, LinearIsometryEquiv.apply_symm_apply, smul_inv_smul₀ hs.ne',
+      add_sub_cancel]
+  rw [h1, ← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp, ofReal_norm, eNorm_mul,
+    ENNReal.mul_rpow_of_nonneg _ _ hp, eNorm_inv hz, ENNReal.inv_rpow]
+
+/-- If the inequality of `exists_key_estimate` fails with the constant `c`, the normalized
+integral is at most `c⁻¹`. -/
+private lemma inv_mul_inv_mul_le_inv {b H I c : ℝ≥0∞} (hb0 : b ≠ 0) (hbt : b ≠ ∞) (hH0 : H ≠ 0)
+    (hHt : H ≠ ∞) (h : c * I ≤ H * b) : b⁻¹ * (H⁻¹ * I) ≤ c⁻¹ := by
+  rw [ENNReal.le_inv_iff_mul_le]
+  calc b⁻¹ * (H⁻¹ * I) * c = (b⁻¹ * H⁻¹) * (c * I) := by ring
+    _ ≤ (b⁻¹ * H⁻¹) * (H * b) := mul_le_mul_right h _
+    _ = (b⁻¹ * b) * (H⁻¹ * H) := by ring
+    _ = 1 := by
+      rw [ENNReal.inv_mul_cancel hb0 hbt, ENNReal.inv_mul_cancel hH0 hHt, one_mul]
+
+/-- Composition with `t ↦ t ^ p` keeps the uniform convergence of norms on a compact set if the
+limit is continuous. -/
+private lemma tendstoUniformlyOn_norm_rpow {ι X : Type*} [TopologicalSpace X] {l : Filter ι}
+    {F : ι → X → ℂ} {g : X → ℂ} {K : Set X} (hK : IsCompact K) (hg : ContinuousOn g K)
+    (h : TendstoUniformlyOn F g l K) {p : ℝ} (hp : 0 ≤ p) :
+    TendstoUniformlyOn (fun i x ↦ ‖F i x‖ ^ p) (fun x ↦ ‖g x‖ ^ p) l K := by
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hg
+  have hn : TendstoUniformlyOn (fun i x ↦ ‖F i x‖) (fun x ↦ ‖g x‖) l K :=
+    uniformContinuous_norm.comp_tendstoUniformlyOn h
+  refine UniformContinuousOn.comp_tendstoUniformlyOn_eventually (s := Icc 0 (M + 1))
+    (g := fun t : ℝ ↦ t ^ p) ?_ (fun x hx ↦ ⟨norm_nonneg _, by linarith [hM x hx]⟩)
+    (isCompact_Icc.uniformContinuousOn_of_continuous
+      (Real.continuous_rpow_const hp).continuousOn) hn
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 hn 1 one_pos] with i hi x hx
+  have h1 := (abs_lt.1 (hi x hx)).1
+  exact ⟨norm_nonneg _, by linarith [hM x hx]⟩
+
+/-- A measure `τ ≤ m` carried by `K` and by the zeros of `g` vanishes if `m` does not charge the
+zeros of `g` in `K`. -/
+private lemma eq_zero_of_lintegral_norm_rpow_eq_zero {X : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {m τ : Measure X} (hτm : τ ≤ m) {K : Set X}
+    (hK : MeasurableSet K) (hτK : τ Kᶜ = 0) {g : X → ℂ} (hg : ContinuousOn g K) {p : ℝ}
+    (hp : 0 < p) (hτg : ∫⁻ y, ENNReal.ofReal (‖g y‖ ^ p) ∂τ = 0)
+    (hZ : m {y ∈ K | g y = 0} = 0) : τ = 0 := by
+  have hτK' : ∀ᵐ y ∂τ, y ∈ K := mem_ae_iff.2 hτK
+  have hae : ∀ᵐ y ∂τ, ENNReal.ofReal (‖g y‖ ^ p) = 0 := by
+    refine (lintegral_eq_zero_iff' ?_).1 hτg
+    have := ((hg.norm.rpow_const fun _ _ ↦ Or.inr hp.le).aemeasurable (μ := τ) hK).ennreal_ofReal
+    rwa [Measure.restrict_eq_self_of_ae_mem hτK'] at this
+  refine Measure.measure_univ_eq_zero.1 ?_
+  have : ∀ᵐ y ∂τ, y ∈ {y ∈ K | g y = 0} := by
+    filter_upwards [hτK', hae] with y hy hy0
+    refine ⟨hy, ?_⟩
+    rw [ENNReal.ofReal_eq_zero] at hy0
+    have h1 : ‖g y‖ ^ p = 0 := le_antisymm hy0 (by positivity)
+    exact norm_eq_zero.1 ((Real.rpow_eq_zero (norm_nonneg _) hp.ne').1 h1)
+  have h2 := measure_congr (Filter.eventuallyEqSet_univ.2 this)
+  exact h2.symm.trans (nonpos_iff_eq_zero.1 ((hτm _).trans hZ.le))
 
 /-- **Inequality (9)**, in terms of the harmonic function: if `|h(z)|^p` is comparable to the mean
 of `|h|^p` over the ball of radius `2s`, and `E` has density at least `ρ` in the ball `B(z, s)` of
@@ -767,84 +897,20 @@ theorem exists_key_estimate (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (D : ℝ≥0
     ⟨_, Submodule.reflection_sub
       (hN.trans (mem_sphere_zero_iff_norm.1 (z n).property).symm)⟩
   choose T hT using hrefl
-  set c : ℕ → ℂ := fun n ↦ (h n (z n))⁻¹ with hc
-  set f : ℕ → (𝔼 d) → ℂ := fun n y ↦ c n * h n ((z n : 𝔼 d) + s n • T n y) with hf
-  have hfh : ∀ n, InnerProductSpace.HarmonicOnNhd (f n) (ball 0 2) := fun n ↦ by
-    have h1 := (TauCeti.harmonicOnNhd_comp_const_add_smul_iff (z n : 𝔼 d)
-      (hs n).ne').2 (hh n)
-    have h2 := (TauCeti.harmonicOnNhd_comp_linearIsometryEquiv_right_iff (T n)).2 h1
-    refine (h2.mono fun y hy ↦ ?_).comp_CLM (ContinuousLinearMap.mul ℝ ℂ (c n))
-    rw [mem_ball_zero_iff] at hy
-    rw [mem_preimage, mem_preimage, mem_ball, dist_self_add_left, norm_smul,
-      LinearIsometryEquiv.norm_map, Real.norm_of_nonneg (hs n).le, mul_comm 2]
-    exact mul_lt_mul_of_pos_left hy (hs n)
-  have hcz : ∀ n, ‖c n‖ₑ ^ p = (‖h n (z n)‖ₑ ^ p)⁻¹ := fun n ↦ by
-    rw [hc]
-    beta_reduce
-    rw [eNorm_inv (hhz n), ENNReal.inv_rpow]
-  have hH0 : ∀ n, ‖h n (z n)‖ₑ ^ p ≠ 0 := fun n ↦
-    (ENNReal.rpow_pos (eNorm_pos.2 (hhz n)) eNorm_ne_top).ne'
-  have hHt : ∀ n, ‖h n (z n)‖ₑ ^ p ≠ ∞ := fun n ↦
-    ENNReal.rpow_ne_top_of_nonneg hp0.le eNorm_ne_top
-  set C₀ : ℝ≥0 := (volume (ball (0 : 𝔼 d) 2)).toNNReal / ε with hC₀
-  have hfC : ∀ n, ∫⁻ x in ball (0 : 𝔼 d) 2, ‖f n x‖ₑ ^ p ≤ C₀ := fun n ↦ by
-    set e : (𝔼 d) ≃ᵐ (𝔼 d) := (((T n).toHomeomorph.trans
-      (Homeomorph.smulOfNeZero (s n) (hs n).ne')).trans
-        (Homeomorph.addLeft (z n : 𝔼 d))).toMeasurableEquiv
-    have heap : ∀ y, e y = (z n : 𝔼 d) + s n • T n y := fun y ↦ rfl
-    obtain ⟨k, hk⟩ : ∃ k : ℝ≥0∞, volume.map e = k • volume := by
-      refine ⟨ENNReal.ofReal |(s n ^ Module.finrank ℝ (𝔼 d))⁻¹|, ?_⟩
-      have h1 : (e : (𝔼 d) → 𝔼 d)
-          = (fun x ↦ (z n : 𝔼 d) + x) ∘ (fun x ↦ s n • x) ∘ T n := rfl
-      rw [h1, ← Measure.map_map (by fun_prop) (by fun_prop),
-        ← Measure.map_map (by fun_prop) (T n).continuous.measurable,
-        (T n).measurePreserving.map_eq, Measure.map_addHaar_smul volume (hs n).ne',
-        Measure.map_smul _ (by fun_prop), map_add_left_eq_self]
-    have hpre : e ⁻¹' ball (z n : 𝔼 d) (2 * s n) = ball 0 2 := by
-      ext y
-      rw [mem_preimage, heap, mem_ball, dist_self_add_left, norm_smul,
-        LinearIsometryEquiv.norm_map, Real.norm_of_nonneg (hs n).le, mul_comm 2,
-        mem_ball_zero_iff, mul_lt_mul_iff_right₀ (hs n)]
-    have hcv : ∀ F : (𝔼 d) → ℝ≥0∞, ∫⁻ y in ball (0 : 𝔼 d) 2, F (e y)
-        = k * ∫⁻ x in ball (z n : 𝔼 d) (2 * s n), F x := fun F ↦ by
-      rw [← hpre, ← lintegral_map_equiv F e, ← e.restrict_map, hk, Measure.restrict_smul,
-        lintegral_smul_measure, smul_eq_mul]
-    have hvol : volume (ball (0 : 𝔼 d) 2) = k * volume (ball (z n : 𝔼 d) (2 * s n)) := by
-      simpa using hcv fun _ ↦ 1
-    have hV0 : volume (ball (z n : 𝔼 d) (2 * s n)) ≠ 0 :=
-      (measure_ball_pos _ _ (mul_pos two_pos (hs n))).ne'
-    have hVt : volume (ball (z n : 𝔼 d) (2 * s n)) ≠ ∞ := measure_ball_lt_top.ne
-    have hI : ∫⁻ x in ball (z n : 𝔼 d) (2 * s n), ‖h n x‖ₑ ^ p
-        ≤ ‖h n (z n)‖ₑ ^ p * volume (ball (z n : 𝔼 d) (2 * s n)) / ε := by
-      rw [ENNReal.le_div_iff_mul_le (Or.inl (ENNReal.coe_ne_zero.2 hε.ne'))
-        (Or.inl ENNReal.coe_ne_top), mul_comm,
-        ← ENNReal.div_le_iff_le_mul (Or.inl hV0) (Or.inl hVt), mul_div_assoc,
-        ← setLAverage_eq]
-      exact hmean n
-    calc ∫⁻ x in ball (0 : 𝔼 d) 2, ‖f n x‖ₑ ^ p
-        = ‖c n‖ₑ ^ p * ∫⁻ x in ball (0 : 𝔼 d) 2, ‖h n (e x)‖ₑ ^ p := by
-          rw [← lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hp0.le eNorm_ne_top)]
-          refine lintegral_congr fun y ↦ ?_
-          rw [hf]
-          beta_reduce
-          rw [eNorm_mul, ENNReal.mul_rpow_of_nonneg _ _ hp0.le, heap]
-      _ ≤ (‖h n (z n)‖ₑ ^ p)⁻¹ * (k * (‖h n (z n)‖ₑ ^ p
-            * volume (ball (z n : 𝔼 d) (2 * s n)) / ε)) := by
-          rw [hcz, hcv fun x ↦ ‖h n x‖ₑ ^ p]
-          exact mul_le_mul_right (mul_le_mul_right hI _) _
-      _ = C₀ := by
-          rw [hC₀, ENNReal.coe_div hε.ne', ENNReal.coe_toNNReal measure_ball_lt_top.ne, hvol]
-          simp only [div_eq_mul_inv]
-          calc _ = ((‖h n (z n)‖ₑ ^ p)⁻¹ * ‖h n (z n)‖ₑ ^ p)
-                * (k * volume (ball (z n : 𝔼 d) (2 * s n)) * (ε : ℝ≥0∞)⁻¹) := by ring
-            _ = _ := by rw [ENNReal.inv_mul_cancel (hH0 n) (hHt n), one_mul]
-  obtain ⟨ψ, g, hψ, hg, hgf⟩ := exists_subseq_tendstoUniformlyOn hp hfh hfC
-  have hf0 : ∀ n, f n 0 = 1 := fun n ↦ by
-    simp [hf, hc, inv_mul_cancel₀ (hhz n)]
+  -- the rescaled functions converge on a subsequence
+  set f : ℕ → (𝔼 d) → ℂ := fun n y ↦ (h n (z n))⁻¹ * h n ((z n : 𝔼 d) + s n • T n y) with hf
+  have hfh : ∀ n, InnerProductSpace.HarmonicOnNhd (f n) (ball 0 2) := fun n ↦
+    harmonicOnNhd_rescale (T n) (hs n) (hh n) _
+  obtain ⟨ψ, g, hψ, hg, hgf⟩ := exists_subseq_tendstoUniformlyOn hp hfh
+    (C := (volume (ball (0 : 𝔼 d) 2)).toNNReal / ε) fun n ↦
+      lintegral_rescale_le (T n) (hs n) hp0 hε (hhz n) (hmean n)
   have hg0 : g 0 = 1 := by
+    have hf0 : ∀ n, f n 0 = 1 := fun n ↦ by
+      simp [hf, inv_mul_cancel₀ (hhz n)]
     have h1 := hgf.tendsto_at (mem_ball_self (x := (0 : 𝔼 d)) (show (0 : ℝ) < 3 / 2 by norm_num))
     simp only [hf0] at h1
     exact tendsto_nhds_unique h1 tendsto_const_nhds
+  -- and so do the rescaled measures
   obtain ⟨φ, κ, m, τ, A, hφ, hκ, hmfin, hmq, hdoub, hτm, hτ1, hτ0, hlim⟩ :=
     exists_limit_measures D hρ hN (μ := fun n ↦ μ (ψ n)) (T := fun n ↦ T (ψ n))
       (z := fun n ↦ z (ψ n)) (s := fun n ↦ s (ψ n)) (E := fun n ↦ E (ψ n)) (fun n ↦ h0 _)
@@ -852,81 +918,28 @@ theorem exists_key_estimate (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (D : ℝ≥0
   set K : Set (𝔼 d) := closedBall 0 1
   have hKb : K ⊆ ball 0 (3 / 2) := closedBall_subset_ball (by norm_num)
   have hgK : ContinuousOn g K := hg.continuousOn.mono hKb
-  set g' : (𝔼 d) → ℝ := fun y ↦ ‖g y‖ ^ p
-  have hg'K : ContinuousOn g' K := hgK.norm.rpow_const fun _ _ ↦ Or.inr hp0.le
-  set G : ℕ → (𝔼 d) → ℝ := fun n y ↦ ‖f (ψ (φ n)) y‖ ^ p
-  have hGg : TendstoUniformlyOn G g' Filter.atTop K := by
-    obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : 𝔼 d) 1).exists_bound_of_continuousOn hgK
-    have huc : UniformContinuousOn (fun t : ℝ ↦ t ^ p) (Icc 0 (M + 1)) :=
-      isCompact_Icc.uniformContinuousOn_of_continuous
-        (Real.continuous_rpow_const hp0.le).continuousOn
-    refine Metric.tendstoUniformlyOn_iff.2 fun e he ↦ ?_
-    obtain ⟨δ, hδ, hδe⟩ := Metric.uniformContinuousOn_iff.1 huc e he
-    have h1 := hφ.tendsto_atTop.eventually
-      (Metric.tendstoUniformlyOn_iff.1 hgf (min δ 1) (lt_min hδ one_pos))
-    filter_upwards [h1] with n hn y hy
-    have h2 := hn y (hKb hy)
-    have h3 : |‖g y‖ - ‖f (ψ (φ n)) y‖| < min δ 1 :=
-      (abs_norm_sub_norm_le _ _).trans_lt (by rwa [← dist_eq_norm])
-    have h4 := hM y hy
-    refine hδe _ ⟨norm_nonneg _, by linarith⟩ _ ⟨norm_nonneg _, ?_⟩ ?_
-    · linarith [(abs_lt.1 h3).1, min_le_right δ 1]
-    · rw [Real.dist_eq]
-      exact h3.trans_le (min_le_left _ _)
-  have hτg : ∫⁻ y, ENNReal.ofReal (g' y) ∂τ = 0 := by
-    refine hlim G g' hg'K hGg ?_
+  have hGg := tendstoUniformlyOn_norm_rpow (isCompact_closedBall (0 : 𝔼 d) 1) hgK
+    (F := fun n ↦ f (ψ (φ n)))
+    (fun u hu ↦ hφ.tendsto_atTop.eventually ((hgf.mono hKb) u hu)) hp0.le
+  -- the limit of the restrictions is carried by the zeros of `g`
+  have hτg : ∫⁻ y, ENNReal.ofReal (‖g y‖ ^ p) ∂τ = 0 := by
+    refine hlim _ _ (hgK.norm.rpow_const fun _ _ ↦ Or.inr hp0.le) hGg ?_
     refine Filter.Tendsto.liminf_eq ?_
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       ENNReal.tendsto_inv_nat_nhds_zero (fun _ ↦ zero_le) fun n ↦ ?_
     set k := ψ (φ n)
     have hnk : n ≤ k := (hψ.comp hφ).id_le n
-    have hint : ∫⁻ v in E k ∩ ball (z k) (s k),
-          ENNReal.ofReal (G n (blowUp (T k) (z k) (s k) v)) ∂(μ k)
-        = (‖h k (z k)‖ₑ ^ p)⁻¹ * ∫⁻ v in E k ∩ ball (z k) (s k), ‖h k v‖ₑ ^ p ∂(μ k) := by
-      rw [← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 (hH0 k))]
-      refine lintegral_congr fun v ↦ ?_
-      have h1 : (z k : 𝔼 d) + s k • T k (blowUp (T k) (z k) (s k) v) = v := by
-        rw [blowUp, map_smul, LinearIsometryEquiv.apply_symm_apply, smul_inv_smul₀ (hs k).ne',
-          add_sub_cancel]
-      change ENNReal.ofReal (‖c k * h k ((z k : 𝔼 d)
-        + s k • T k (blowUp (T k) (z k) (s k) v))‖ ^ p) = _
-      rw [h1, ← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp0.le, ofReal_norm, eNorm_mul,
-        ENNReal.mul_rpow_of_nonneg _ _ hp0.le, hcz]
     change (μ k (ball (z k) (s k)))⁻¹ * ∫⁻ v in E k ∩ ball (z k) (s k),
-      ENNReal.ofReal (G n (blowUp (T k) (z k) (s k) v)) ∂(μ k) ≤ (n : ℝ≥0∞)⁻¹
-    have hb0 : μ k (ball (z k) (s k)) ≠ 0 := ((hμ k).measure_ball_pos (h0 k) (z k) (hs k)).ne'
-    have hbt : μ k (ball (z k) (s k)) ≠ ∞ := measure_ne_top _ _
-    rw [hint]
-    set b := μ k (ball (z k) (s k))
-    set H := ‖h k (z k)‖ₑ ^ p
-    set I := ∫⁻ v in E k ∩ ball (z k) (s k), ‖h k v‖ₑ ^ p ∂(μ k)
-    have h2 : (n : ℝ≥0∞) * I ≤ H * b := by
-      refine le_trans (mul_le_mul_left ?_ _) (hfail k).le
-      exact_mod_cast hnk.trans (Nat.le_succ k)
-    rw [ENNReal.le_inv_iff_mul_le]
-    calc b⁻¹ * (H⁻¹ * I) * n = (b⁻¹ * H⁻¹) * (n * I) := by ring
-      _ ≤ (b⁻¹ * H⁻¹) * (H * b) := mul_le_mul_right h2 _
-      _ = (b⁻¹ * b) * (H⁻¹ * H) := by ring
-      _ = 1 := by
-        rw [ENNReal.inv_mul_cancel hb0 hbt, ENNReal.inv_mul_cancel (hH0 k) (hHt k), one_mul]
-  have hZ : m {y ∈ closedBall 0 1 | g y = 0} = 0 :=
-    measure_zeroSet_eq_zero hd hN hκ (by norm_num : (1 : ℝ) < 3 / 2) hg
-      (by rw [hg0]; exact one_ne_zero) m hmq (s₁ := 1 / 2) (by norm_num) hdoub
-  have hτK : ∀ᵐ y ∂τ, y ∈ K := mem_ae_iff.2 hτ1
-  have hae : ∀ᵐ y ∂τ, ENNReal.ofReal (g' y) = 0 := by
-    refine (lintegral_eq_zero_iff' ?_).1 hτg
-    have := (hg'K.aemeasurable (μ := τ) measurableSet_closedBall).ennreal_ofReal
-    rwa [Measure.restrict_eq_self_of_ae_mem hτK] at this
-  refine hτ0 (Measure.measure_univ_eq_zero.1 ?_)
-  have hZ' : τ {y ∈ closedBall 0 1 | g y = 0} = 0 :=
-    nonpos_iff_eq_zero.1 ((hτm _).trans hZ.le)
-  have : ∀ᵐ y ∂τ, y ∈ {y ∈ closedBall (0 : 𝔼 d) 1 | g y = 0} := by
-    filter_upwards [hτK, hae] with y hy hy0
-    refine ⟨hy, ?_⟩
-    rw [ENNReal.ofReal_eq_zero] at hy0
-    have h1 : ‖g y‖ ^ p = 0 := le_antisymm hy0 (by positivity)
-    exact norm_eq_zero.1 ((Real.rpow_eq_zero (norm_nonneg _) hp0.ne').1 h1)
-  have h2 := measure_congr (Filter.eventuallyEqSet_univ.2 this)
-  exact h2.symm.trans hZ'
+      ENNReal.ofReal (‖(h k (z k))⁻¹ *
+        h k ((z k : 𝔼 d) + s k • T k (blowUp (T k) (z k) (s k) v))‖ ^ p) ∂(μ k) ≤ (n : ℝ≥0∞)⁻¹
+    rw [setLIntegral_rescale_blowUp _ _ _ (hs k) hp0.le (hhz k)]
+    refine inv_mul_inv_mul_le_inv ((hμ k).measure_ball_pos (h0 k) (z k) (hs k)).ne'
+      (measure_ne_top _ _) (ENNReal.rpow_pos (eNorm_pos.2 (hhz k)) eNorm_ne_top).ne'
+      (ENNReal.rpow_ne_top_of_nonneg hp0.le eNorm_ne_top) ?_
+    refine le_trans (mul_le_mul_left ?_ _) (hfail k).le
+    exact_mod_cast hnk.trans (Nat.le_succ k)
+  refine hτ0 (eq_zero_of_lintegral_norm_rpow_eq_zero hτm measurableSet_closedBall hτ1 hgK hp0 hτg
+    (measure_zeroSet_eq_zero hd hN hκ (by norm_num : (1 : ℝ) < 3 / 2) hg
+      (by rw [hg0]; exact one_ne_zero) m hmq (s₁ := 1 / 2) (by norm_num) hdoub))
 
 end ENS

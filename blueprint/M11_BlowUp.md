@@ -178,3 +178,26 @@ By contradiction, for every `n` there are `μ_n, s_n, E_n, z_n, h_n` for which t
 4. `exists_limit_measures` for the sequences composed with `ψ`: `φ, κ, m, τ`. Failure of the inequality, divided by `|h_n(z_n)|^p μ_n(ball z_n s_n)`: `b_n⁻¹∫_{E_n∩ball}|f_n(Φ_n v)|^p dμ_n ≤ 1/n`, as `f_n(Φ_n(v)) = c_nh_n(v)`. So with `g_n = |f_{ψφn}|^p → |g|^p` uniformly on the closed unit ball, the last property gives `∫|g|^p dτ = 0`: `g = 0` `τ`-a.e.
 5. `measure_zeroSet_eq_zero` with `R = 3/2`: `m{y ∈ closedBall 0 1 | g y = 0} = 0`, so `τ` of it is `0`, so `τ = 0`: contradiction.
 If `n = 0` occurs, use the constant `n + 1`. `μ_n(ball) = ∞` does not occur.
+
+## Implementation notes
+
+Differences between the final proof and this document.
+
+* `exists_subseq_tendstoUniformlyOn`: Arzelà–Ascoli is applied on `closedBall 0 (3/2)`, not
+  `13/8`.
+* `WeakLim.le`: for closed
+  sets the approximating functions are `IsClosed.apprSeq` (`HasOuterApproxClosed`), not
+  `thickenedIndicator`.
+* `exists_tendsto_blowUp`, `κ = 0`: the points are `T ((1 - a)N + s y)/(1 + a)`,
+  `a = s²‖y‖²/4`, which have norm `1` without a square root.
+* `WeakLim.measure_ball_le`: no portmanteau theorem. Urysohn functions between the balls of radii
+  `2t ⊂ 5t/2` and `3t/4 ⊂ t`; the inequality for fixed `n` compares `ball y (5t/2)` with
+  `closedBall y (3t/4)` (`rescaled_ball_le`).
+* The facts on one rescaled measure (value, total mass, support, comparison of integrals) are
+  private lemmas `rescaled_*` and `lintegral_rescaled_le`, used by `WeakLim.measure_ball_le` and
+  `exists_limit_measures`.
+* `exists_key_estimate`: the functions are `f_n(y) = h_n(z_n)⁻¹ h_n(z_n + s_n T_n y)`, so
+  `f_n 0 = 1` (the document divides by `|h_n(z_n)|`). The steps are
+  `harmonicOnNhd_rescale`, `lintegral_rescale_le`, `tendstoUniformlyOn_norm_rpow`,
+  `setLIntegral_rescale_blowUp`, `inv_mul_inv_mul_le_inv`,
+  `eq_zero_of_lintegral_norm_rpow_eq_zero`.
