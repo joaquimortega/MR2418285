@@ -6,10 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import EquivalentNorms.Surface
-public import Mathlib.Analysis.Calculus.ParametricIntegral
-public import Mathlib.Analysis.InnerProductSpace.l2Space
-public import Mathlib.MeasureTheory.Function.L2Space
-public import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 
 /-!
 # Spherical harmonics (M16)
@@ -17,6 +13,8 @@ public import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 `Π_L` is the sum of the spaces `ℋ_ℓ`, `ℓ ≤ L`; these spaces are orthogonal in `L²(σ)` and span a
 dense subspace. The orthogonality comes from the angular derivatives, which are skew-adjoint, and
 `∑_{i,j} (X_i ∂_j - X_j ∂_i)²` is `-2ℓ(ℓ + d - 1)` on `ℋ_ℓ`.
+The paper quotes this decomposition of `L²(σ)` in §1; the expansion
+`ENS.hasSum_starProjection_harmonicL2` is used in the proof of Corollary 1.1.
 
 ## Implementation notes
 
@@ -119,6 +117,12 @@ theorem sum_angDeriv_angDeriv {l : ℕ} {q : MvPolynomial (Fin (d + 1)) ℂ}
   push_cast
   ring
 
+/-- The restriction of a polynomial to the sphere is integrable. -/
+private theorem integrable_evalSph (p : MvPolynomial (Fin (d + 1)) ℂ) :
+    Integrable (evalSph d p) (surface d) :=
+  (map_continuous (evalSph d p)).integrable_of_hasCompactSupport
+    (HasCompactSupport.of_compactSpace _)
+
 /-- The integral of an angular derivative is zero. -/
 theorem integral_evalSph_angDeriv (i j : Fin (d + 1)) (q : MvPolynomial (Fin (d + 1)) ℂ) :
     ∫ u, evalSph d (angDeriv i j q) u ∂(surface d) = 0 := by
@@ -142,10 +146,7 @@ theorem integral_evalSph_angDeriv (i j : Fin (d + 1)) (q : MvPolynomial (Fin (d 
     (F' := fun t u ↦ evalSph d (angDeriv i j q) (rot h t u))
     (bound := fun _ ↦ ‖evalSph d (angDeriv i j q)‖) Filter.univ_mem
     (Filter.Eventually.of_forall fun t ↦ hmeas t q)
-    (by
-      simp only [rot_zero]
-      exact (map_continuous (evalSph d q)).integrable_of_hasCompactSupport
-        (HasCompactSupport.of_compactSpace _))
+    (by simpa only [rot_zero] using integrable_evalSph q)
     (hmeas 0 _)
     (Filter.Eventually.of_forall fun u t _ ↦ (evalSph d _).norm_coe_le_norm _)
     (integrable_const _)
@@ -164,11 +165,6 @@ private theorem evalSph_map_conj (q : MvPolynomial (Fin (d + 1)) ℂ) :
   congr 1
   funext i
   simp
-
-private theorem integrable_evalSph (p : MvPolynomial (Fin (d + 1)) ℂ) :
-    Integrable (evalSph d p) (surface d) :=
-  (map_continuous (evalSph d p)).integrable_of_hasCompactSupport
-    (HasCompactSupport.of_compactSpace _)
 
 /-- The angular derivatives are skew-adjoint for the bilinear form `∫ p q dσ`. -/
 private theorem integral_angDeriv_mul (i j : Fin (d + 1)) (p q : MvPolynomial (Fin (d + 1)) ℂ) :
@@ -281,6 +277,7 @@ theorem topologicalClosure_iSup_harmonicL2 (d : ℕ) :
   rw [← Submodule.map_iSup]
   exact Submodule.mem_map_of_mem hq
 
+/-- The spaces of spherical harmonics in `L²(σ)` are finite-dimensional. -/
 instance (d l : ℕ) : FiniteDimensional ℂ (harmonicL2 d l) := by
   unfold harmonicL2; rw [harmonicSpace_eq_map]; infer_instance
 

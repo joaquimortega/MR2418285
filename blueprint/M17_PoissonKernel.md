@@ -44,3 +44,15 @@ theorem lemma1_7 (hd : 1 ≤ d) {E : ℕ → Set (Sph d)} :
         ‖x‖ = 1 - 1 / (L : ℝ) → α ≤ harmonicMeasure x (E L)
 ```
  The two halves for all `L ≥ 1`.
+
+## Implementation notes
+
+* `E` need not be measurable: `h_x(E)` is compared with the lower Lebesgue integral of the kernel for
+  `σ.restrict E`, which is split with measurable balls only.
+* The tail of the Poisson kernel is not summed over dyadic shells here: the kernel is bounded by
+  `2^{2d+3} L^d R^{-(d+1)} (1 + L τ / R)^{-(d+1)}` for `τ ≥ R/L`, and
+  `AnalysisToolkit.lintegral_one_add_dist_div_rpow_le` with `ρ = R/L`, `q = 2^d` gives `O(1/R)`.
+* `R = max 2 (2 K / (α σ(𝕊^d)))`; it need not be a power of `2`.
+* The upper bounds of the kernel used for `L ≥ 2` are `2 L^d` everywhere and
+  `2^{d+2} L^d (L τ)^{-(d+1)}` away from `z`, in place of `C L^d (1 + L τ)^{-(d+1)}`.
+* NOTEBOOK: the paper prints `2^{-dj}` for `2^{-j}` in the tail estimate.

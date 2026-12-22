@@ -36,3 +36,10 @@ theorem exists_peak (hd : 1 ≤ d) (M : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ ∀ (L :
 ```
 
 `exists_zonal_mem_polySpace` for the `G` of `exists_zonal_peak`.
+
+## Implementation notes
+
+* The normalized bound `|P_n(⟨u, v⟩)/P_n(1)| (1 + n θ) ≤ C` and the comparison of
+  `1 + L ‖u - v‖` with `1 + n θ` are two private lemmas; the constant of the comparison is
+  `K = 1 + N π`, `N = 2 M + 2`, so that the final constant is `(C K)^N`.
+* `P_n(1) > 0` for all `n` is `eval_one_jacobiPoly_pos`; the case `n = 0` needs no separate argument.

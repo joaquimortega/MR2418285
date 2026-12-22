@@ -91,3 +91,24 @@ theorem exists_abs_eval_cos_jacobiPoly_mul_le (hd : 1 ≤ d) : ∃ C : ℝ, ∀ 
 * `θ ≥ π - c/n`, `d ≥ 2`: if `cos θ ≤ -1/d`, `|P| ≤ |P(-1)| ≤ C n^{d/2-1}`, `1+nθ ≤ 5n`. Otherwise `n ≤ n₀(d)` and `|P|(1+nθ) ≤ P(1)(1+n₀π)`.
 * `θ ≥ π - c/n`, `d = 1`: by the case `d = 1` above, `|P| ≤ C n^{-1/2}/sin(θ/2) ≤ 2C n^{d/2-1}` for `π/2 ≤ θ < π`, and at `π` by continuity; `1+nθ ≤ 5n`.
 Then `n^{d/2} ≤ C P(1)`.
+
+## Implementation notes
+
+The code is in three files: `Jacobi/Basic.lean` (definition, sizes at `± 1`, Sonin's function and the
+maximum theorems), `Jacobi/Sonin.lean` (the energy argument for `d ≥ 2`) and `Jacobi.lean` (Szegő's
+estimate and the bound on `[0, π]`).
+
+* SIMPLIFICATION: the sizes at `1` and `-1` both come from one two-sided bound for
+  `(a + 1)_n / n!`, `a > -1`, obtained from Euler's limit formula for `1 / Γ`
+  (`Complex.tendsto_ascPochhammer_eval_div_natCast_cpow_mul_factorial` of Tau Ceti). No estimate of
+  logarithms or harmonic numbers is used.
+* Sonin's function is `sonin d n x = n (n + d) P² + (1 - x²) P'²`, that is, `n (n + d) f`. The bound
+  for `√(1 - x²) P'` kept from its monotonicity is the public lemma `bounds_of_sonin_le`.
+* Szegő's estimate, `d = 1`: the energy is constant on `ℝ` and is evaluated at `θ = 0`, not at
+  `θ = 1/n`.
+* Szegő's estimate, `d ≥ 2`: `g` does not appear; the energy is `g² (v² + z²/φ)` with
+  `v = P(cos θ)` and `z = v' + (g'/g) v`. The point `θ₀` is not used: `φ' ≥ 0` at `θ` implies
+  `φ' ≥ 0` before `θ`. The result of this step is `sq_eval_jacobiPoly_cos_le_max_endpoints`.
+  The condition on `c` is `c = π (d + 1)`, and the case of bounded `n` is `n < 3 (d + 1)`.
+* Bound on `[0, π]`: for `d = 1` there is no splitting into regions; the case `d = 1` of the energy
+  argument, `|P(cos θ)| sin (θ/2) ≤ P(1)/(2n)`, gives the bound on all of `[0, π]`.

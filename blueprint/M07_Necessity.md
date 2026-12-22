@@ -31,3 +31,9 @@ theorem proposition2_1 (hd : 1 ≤ d) {p : ℝ} (hp : 0 < p) (D C : ℝ≥0) :
 ```
 
 `L ≥ 1`: `μ` is `MDoubling (D²)`; apply 1 and `denseBound_of_ball` (`r` doubled, `ρ` divided by `D + 1`). `L = 0`: the scaled cap is `univ`; the constant `1 ∈ Π_0` gives `μ(univ) ≤ C μ(E)`; so `ρ ≤ (C+1)⁻¹` is enough. Take the minimum of the two `ρ`.
+
+## Implementation notes
+
+* No case `μ = 0` is needed.
+* Step 5: the absorption is done in `ℝ≥0∞`, cancelling the finite term `(2^{-p}/2) μ(B(z, a/L))`.
+* The final constant is `ρ = (2^{-p}/2) / ((C + 1) (D + 1)^{k+6})`.

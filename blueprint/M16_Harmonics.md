@@ -56,3 +56,10 @@ theorem hasSum_starProjection_harmonicL2 (hd : 1 ≤ d) (f : Lp ℂ 2 (surface d
 ```
 
 `OrthogonalFamily` from `harmonicL2_isOrtho`, `IsHilbertSum.mkInternal` with the dense span, `IsHilbertSum.hasSum_linearIsometryEquiv_symm`: `f = ∑ w_l`, `w_l ∈ harmonicL2 d l`; by continuity of `starProjection` and orthogonality `P_l f = w_l`.
+
+## Implementation notes
+
+* `harmonicSpace` is defined in `Defs.lean` with Mathlib operations only; the proofs rewrite it with
+  `harmonicSpace_eq_map` into the image of `MvPolynomial.harmonicSubmodule` of Tau Ceti.
+* The orthogonality is first proved for the bilinear form `∫ p q dσ` (without conjugation) and then
+  applied to the conjugate of one of the two polynomials.

@@ -6,18 +6,23 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import EquivalentNorms.Defs
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
 
 /-!
 # `P_n^{(d/2, d/2-1)}`: values at `± 1` and maximum on `[-1, 1]` (M05)
 
-The values at `± 1` are compared with powers of `n` through Euler's limit formula for `Γ`, and the
-maximum theorems follow from the monotonicity of Sonin's function.
+The definition of the Jacobi polynomial used for the reproducing kernel of `Π_L`, its differential
+equation, `P_n(1) ∼ n^{d/2}`, `|P_n(-1)| ≲ n^{d/2-1}`, and the two maximum theorems: `|P_n|` attains
+its maximum on `[-1, 1]` at `1`, and on `[-1, -1/d]` at `-1`. These are the facts on the kernel
+used in the proof of Proposition 2.1. The values at `± 1` are compared with powers of `n` through
+Euler's limit formula for `1 / Γ`, and the maximum theorems follow from the monotonicity of
+Sonin's function (Szegő, *Orthogonal polynomials*, §7.31).
 
 ## Implementation notes
 
 SIMPLIFICATION: the sizes at `± 1` come from one lemma on `(a + 1)_n / n!`, `a > -1`, proved with
-`Real.GammaSeq`. Sonin's function is multiplied by `n (n + d)`, which avoids the division.
+Euler's limit formula. Sonin's function is multiplied by `n (n + d)`, which avoids the division.
 -/
 
 @[expose] public noncomputable section
@@ -32,6 +37,7 @@ variable {d : ℕ}
 /-- The Jacobi polynomial `P_n^{(1+λ, λ)}`, `λ = (d - 2)/2`, that is, `P_n^{(d/2, d/2-1)}`. -/
 def jacobiPoly (d n : ℕ) : ℝ[X] := Polynomial.jacobi ((d : ℝ) / 2) ((d : ℝ) / 2 - 1) n
 
+/-- `P_n^{(d/2, d/2-1)}` has degree at most `n`. -/
 theorem natDegree_jacobiPoly_le (d n : ℕ) : (jacobiPoly d n).natDegree ≤ n :=
   Polynomial.natDegree_jacobi_le _ _ n
 
@@ -52,41 +58,33 @@ private lemma pochRatio_mono {a b : ℝ} (hb : -1 < b) (hab : b ≤ a) (n : ℕ)
   induction n with
   | zero => simp [pochRatio]
   | succ n ih =>
-    have : (0 : ℝ) ≤ n := n.cast_nonneg
     rw [pochRatio_succ, pochRatio_succ]
     refine mul_le_mul ih ?_ (div_nonneg (by linarith) (by linarith))
       (pochRatio_pos (by linarith) n).le
     exact div_le_div_of_nonneg_right (by linarith) (by linarith)
 
-private lemma tendsto_pochRatio_div_rpow {a : ℝ} (ha : -1 < a) :
+/-- Euler's limit formula for `1 / Γ`, in real form. -/
+private lemma tendsto_pochRatio_div_rpow (a : ℝ) :
     Tendsto (fun n : ℕ => pochRatio a n / (n : ℝ) ^ a) atTop (𝓝 (Real.Gamma (a + 1))⁻¹) := by
-  have hG : Real.Gamma (a + 1) ≠ 0 := (Real.Gamma_pos_of_pos (by linarith)).ne'
-  have h1 : Tendsto (fun n : ℕ => (n : ℝ) / (n + (a + 1))) atTop (𝓝 1) :=
-    tendsto_natCast_div_add_atTop (a + 1)
-  have h2 := h1.mul ((Real.GammaSeq_tendsto_Gamma (a + 1)).inv₀ hG)
-  rw [one_mul] at h2
-  refine h2.congr' ?_
-  filter_upwards [eventually_ge_atTop 1] with n hn
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
-  have hprod : ∏ j ∈ Finset.range (n + 1), (a + 1 + j) =
-      (ascPochhammer ℝ n).eval (a + 1) * (a + 1 + n) := by
-    rw [← ascPochhammer_succ_eval]
-    induction n + 1 with
-    | zero => simp
-    | succ m ih => rw [Finset.prod_range_succ, ih, ascPochhammer_succ_eval]
-  have hp : (ascPochhammer ℝ n).eval (a + 1) ≠ 0 := (ascPochhammer_pos _ _ (by linarith)).ne'
-  have han : (n : ℝ) + (a + 1) ≠ 0 := (show (0 : ℝ) < n + (a + 1) by linarith).ne'
-  have hna : (n : ℝ) ^ a ≠ 0 := (Real.rpow_pos_of_pos hn0 _).ne'
-  have hf : (n.factorial : ℝ) ≠ 0 := by positivity
-  rw [Real.GammaSeq, hprod, Real.rpow_add_one hn0.ne', pochRatio]
-  field_simp
-  ring
+  rw [← Filter.tendsto_ofReal_iff]
+  have h := Complex.tendsto_ascPochhammer_eval_div_natCast_cpow_mul_factorial ((a + 1 : ℝ) : ℂ)
+  rw [Complex.Gamma_ofReal, ← Complex.ofReal_inv] at h
+  refine h.congr fun n => ?_
+  have hp : (ascPochhammer ℂ n).eval ((a + 1 : ℝ) : ℂ) =
+      (((ascPochhammer ℝ n).eval (a + 1) : ℝ) : ℂ) := by
+    rw [← ascPochhammer_map Complex.ofRealHom]
+    exact Polynomial.eval_map_apply (f := Complex.ofRealHom) _
+  rw [hp, pochRatio, Complex.ofReal_add a 1, Complex.ofReal_one, add_sub_cancel_right,
+    ← Complex.ofReal_natCast n, ← Complex.ofReal_cpow n.cast_nonneg,
+    div_div, mul_comm (n.factorial : ℝ)]
+  push_cast
+  rfl
 
 private lemma exists_pochRatio_bounds {a : ℝ} (ha : -1 < a) : ∃ c C : ℝ, 0 < c ∧ ∀ n : ℕ, 1 ≤ n →
     c * (n : ℝ) ^ a ≤ pochRatio a n ∧ pochRatio a n ≤ C * (n : ℝ) ^ a := by
   have hG : (Real.Gamma (a + 1))⁻¹ ≠ 0 :=
     inv_ne_zero (Real.Gamma_pos_of_pos (by linarith)).ne'
-  have h := tendsto_pochRatio_div_rpow ha
+  have h := tendsto_pochRatio_div_rpow a
   obtain ⟨C, hC⟩ := h.bddAbove_range
   obtain ⟨B, hB⟩ := (h.inv₀ hG).bddAbove_range
   have hpos : ∀ n : ℕ, 1 ≤ n → 0 < pochRatio a n / (n : ℝ) ^ a := fun n hn =>
@@ -216,7 +214,7 @@ lemma sonin_le (hd : 1 ≤ d) (n : ℕ) {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1) 
   · exact (sonin_le_one hd n h hx.2).trans_eq (sonin_one d n)
 
 /-- A bound for `P_n` and for `√(1 - x²) P_n'` from a bound for Sonin's function. -/
-lemma of_sonin_le (d : ℕ) {n : ℕ} (hn : 1 ≤ n) {x M : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1)
+lemma bounds_of_sonin_le (d : ℕ) {n : ℕ} (hn : 1 ≤ n) {x M : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1)
     (h : sonin d n x ≤ n * (n + d) * M ^ 2) :
     |(jacobiPoly d n).eval x| ≤ |M| ∧
       (1 - x ^ 2) * (jacobiPoly d n).derivative.eval x ^ 2 ≤ n * (n + d) * M ^ 2 := by
@@ -233,7 +231,7 @@ theorem abs_eval_jacobiPoly_le_eval_one (hd : 1 ≤ d) (n : ℕ) {x : ℝ} (hx :
     |(jacobiPoly d n).eval x| ≤ (jacobiPoly d n).eval 1 := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [jacobiPoly]
-  exact (of_sonin_le d hn hx (sonin_le hd n hx)).1.trans_eq
+  exact (bounds_of_sonin_le d hn hx (sonin_le hd n hx)).1.trans_eq
     (abs_of_pos (eval_one_jacobiPoly_pos d n))
 
 /-- On `[-1, -1/d]` the maximum of `|P_n|` is attained at `-1`. -/
@@ -243,7 +241,7 @@ theorem abs_eval_jacobiPoly_le_abs_eval_neg_one (hd : 1 ≤ d) (n : ℕ) {x : �
   · simp [jacobiPoly]
   have h1 : x ≤ 1 := hx'.trans ((div_nonpos_of_nonpos_of_nonneg (by norm_num)
     d.cast_nonneg).trans zero_le_one)
-  exact (of_sonin_le d hn ⟨hx, h1⟩
+  exact (bounds_of_sonin_le d hn ⟨hx, h1⟩
     ((sonin_le_neg_one hd n hx hx').trans_eq (sonin_neg_one d n))).1
 
 end ENS

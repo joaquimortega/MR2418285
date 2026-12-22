@@ -10,6 +10,12 @@ public import EquivalentNorms.Peak
 /-!
 # Logvinenko–Sereda sequences are relatively dense (M07): Proposition 2.1
 
+For a doubling measure `μ`, if `∫ |Q|^p dμ ≤ C ∫_{E_L} |Q|^p dμ` for all `Q ∈ Π_L`, then `E_L` is
+relatively dense, with constants depending only on `d`, `p`, `C` and the doubling constant. The
+inequality is applied to the peaking polynomial `J` of `ENS.exists_peak` at a point `z`: its
+integral is at least `2^{-p} μ(B(z, 1/(36 L)))`, and the part of `∫_E |J|^p dμ` outside
+`B(z, R/L)` is `O(1/R)` times `μ(B(z, 1/(36 L)))`, so it can be absorbed for `R` large.
+
 ## Implementation notes
 
 * NOTEBOOK: order of the constants. The paper chooses the exponent `ℓ` of the peaking polynomial
@@ -17,8 +23,8 @@ public import EquivalentNorms.Peak
   fixed first, from the doubling constant and `p`, then the constant of `ENS.exists_peak`, and only
   then the radius `R`.
 * The set `E` need not be measurable: `∫_E |J|^p` is split along the measurable ball.
-* No case `μ = 0` is needed, and the absorption of the tail is done in `ℝ`, the measures being
-  finite.
+* No case `μ = 0` is needed; the absorption of the tail is done in `ℝ≥0∞`, the measure of the
+  small ball being finite.
 -/
 
 @[expose] public noncomputable section
@@ -121,6 +127,43 @@ private theorem setLIntegral_compl_ball_peak_le {p : ℝ} (hp : 0 < p) {D : ℝ�
         rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, mul_comm (1 + 2 * (D : ℝ≥0∞))]
         gcongr
 
+/-- `∫_E |J|^p` for `|J| ≤ 1` is at most `μ(E ∩ B)` plus the integral outside the ball `B`. -/
+private lemma setLIntegral_le_measure_inter_ball_add {p : ℝ} (hp : 0 ≤ p) (μ : Measure (Sph d))
+    {J : C(Sph d, ℂ)} (h1 : ‖J‖ ≤ 1) (E : Set (Sph d)) (z : Sph d) (r : ℝ) :
+    ∫⁻ u in E, ‖J u‖ₑ ^ p ∂μ ≤
+      μ (E ∩ ball z r) + ∫⁻ u in (ball z r)ᶜ, ‖J u‖ₑ ^ p ∂μ := by
+  rw [← lintegral_inter_add_sdiff (fun u ↦ ‖J u‖ₑ ^ p) E (measurableSet_ball (x := z) (ε := r))]
+  refine add_le_add ?_ (lintegral_mono_set fun x hx ↦ hx.2)
+  refine (setLIntegral_mono measurable_const fun u _ ↦ ?_).trans_eq (setLIntegral_one _)
+  refine ENNReal.rpow_le_one ?_ hp
+  rw [← ofReal_norm, ENNReal.ofReal_le_one]
+  exact (J.norm_coe_le_norm u).trans h1
+
+/-- Absorption: a term `k a` with `k ≤ h / 2` on the right of `h a ≤ b + k a` can be removed. -/
+private lemma half_mul_le_of_mul_le_add {a b : ℝ≥0∞} {h k : ℝ≥0} (ha : a ≠ ∞) (hk : k ≤ h / 2)
+    (H : h * a ≤ b + k * a) : ((h / 2 : ℝ≥0) : ℝ≥0∞) * a ≤ b := by
+  refine (ENNReal.add_le_add_iff_right
+    (ENNReal.mul_ne_top (ENNReal.coe_ne_top (r := h / 2)) ha)).1 ?_
+  rw [← add_mul, ← ENNReal.coe_add, add_halves]
+  exact H.trans (by gcongr)
+
+/-- From `c a ≤ C e` to the density `(c / ((C + 1) M)) (N a) ≤ e` for `N ≤ M`. -/
+private lemma div_mul_le_of_mul_le_mul {a e : ℝ≥0∞} {c C N M : ℝ≥0} (hM : M ≠ 0) (hNM : N ≤ M)
+    (H : c * a ≤ C * e) : ((c / ((C + 1) * M) : ℝ≥0) : ℝ≥0∞) * (N * a) ≤ e := by
+  have h1 : c / ((C + 1) * M) * M = (C + 1)⁻¹ * c := by
+    rw [div_mul_eq_div_div, div_mul_cancel₀ _ hM, div_eq_inv_mul]
+  have h2 : (C + 1)⁻¹ * C ≤ 1 := by
+    rw [inv_mul_le_iff₀ (by positivity), mul_one]
+    exact le_self_add
+  calc ((c / ((C + 1) * M) : ℝ≥0) : ℝ≥0∞) * (N * a)
+      ≤ ((c / ((C + 1) * M) : ℝ≥0) : ℝ≥0∞) * (M * a) := by gcongr
+    _ = ((C + 1)⁻¹ : ℝ≥0) * (c * a) := by
+        rw [← mul_assoc, ← ENNReal.coe_mul, h1, ENNReal.coe_mul, mul_assoc]
+    _ ≤ ((C + 1)⁻¹ : ℝ≥0) * (C * e) := by gcongr
+    _ = (((C + 1)⁻¹ * C : ℝ≥0) : ℝ≥0∞) * e := by rw [ENNReal.coe_mul, mul_assoc]
+    _ ≤ 1 * e := by gcongr; exact_mod_cast h2
+    _ = e := one_mul _
+
 /-- **Proposition 2.1** for one set and one degree, in chordal balls. -/
 theorem exists_dense_ball_of_lsBound (hd : 1 ≤ d) {p : ℝ} (hp : 0 < p) (D C : ℝ≥0) :
     ∃ r : ℝ, 0 < r ∧ ∃ ρ : ℝ≥0, 0 < ρ ∧ ∀ (μ : Measure (Sph d)) [IsFiniteMeasure μ],
@@ -130,100 +173,62 @@ theorem exists_dense_ball_of_lsBound (hd : 1 ≤ d) {p : ℝ} (hp : 0 < p) (D C 
   obtain ⟨M, hM⟩ := exists_nat_ge (((m : ℝ) + 1) / p)
   have hMp : (m : ℝ) + 1 ≤ M * p := (div_le_iff₀ hp).1 hM
   obtain ⟨CJ, hCJ, hpeak⟩ := exists_peak hd M
-  -- the constant in front of `μ(B(z, a/L))` in the tail
-  set h : ℝ := (2⁻¹ : ℝ) ^ p with hh
-  have h0 : 0 < h := by positivity
-  set A : ℝ := C * CJ ^ p * ((1 + 2 * D) * D ^ 6) with hA
+  -- `h = 2^{-p}`, and `K` is the constant in front of `μ(B(z, a/L))` in the tail
+  set h : ℝ≥0 := 2⁻¹ ^ p
+  have h0 : 0 < h := NNReal.rpow_pos (by norm_num)
+  set K : ℝ≥0 := (1 + 2 * D) * D ^ 6 with hK
+  set A : ℝ := C * CJ ^ p * K
   obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (2 * A / h) (one_lt_two (α := ℝ))
   set R : ℝ := 2 ^ k with hR
   have hR0 : 0 < R := by positivity
-  have hsmall : A * (1 + R)⁻¹ ≤ h / 2 := by
-    rw [← div_eq_mul_inv, div_le_iff₀ (by positivity)]
-    rw [div_lt_iff₀ h0] at hk
-    nlinarith
-  set c : ℝ≥0 := h.toNNReal / 2 with hc
-  set ρ : ℝ≥0 := c / ((C + 1) * (D + 1) ^ (k + 6)) with hρ
-  have hc0 : 0 < c := div_pos (Real.toNNReal_pos.2 h0) two_pos
-  have hρ0 : 0 < ρ := div_pos hc0 (by positivity)
-  refine ⟨R, hR0, ρ, hρ0, fun μ _ hμ L hL E hE z ↦ ?_⟩
+  set q : ℝ≥0 := (CJ ^ p * (1 + R)⁻¹).toNNReal with hq
+  have hsmall : C * q * K ≤ h / 2 := by
+    have h0' : (0 : ℝ) < h := h0
+    have h1 : A * (1 + R)⁻¹ ≤ h / 2 := by
+      rw [← div_eq_mul_inv, div_le_iff₀ (by positivity)]
+      rw [div_lt_iff₀ h0'] at hk
+      nlinarith
+    rw [← NNReal.coe_le_coe, NNReal.coe_div, NNReal.coe_mul, NNReal.coe_mul, NNReal.coe_ofNat,
+      hq, Real.coe_toNNReal _ (by positivity)]
+    exact le_of_eq_of_le (by ring) h1
+  set c : ℝ≥0 := h / 2
+  have hc0 : 0 < c := div_pos h0 two_pos
+  refine ⟨R, hR0, c / ((C + 1) * (D + 1) ^ (k + 6)), div_pos hc0 (by positivity),
+    fun μ _ hμ L hL E hE z ↦ ?_⟩
   obtain ⟨J, hJ, hJz, hJ1, -, hJd⟩ := hpeak L z
-  set a := μ (ball z (1 / 36 / L)) 
-  set e := μ (E ∩ ball z (R / L)) 
+  set a := μ (ball z (1 / 36 / L))
+  set e := μ (E ∩ ball z (R / L))
   have h36 : μ (ball z (1 / L)) ≤ (D : ℝ≥0∞) ^ 6 * a := by
     refine hμ.measure_ball_le z 6 ?_
     rw [← mul_div_assoc]
     gcongr
     norm_num
-  have hsplit : ∫⁻ u in E, ‖J u‖ₑ ^ p ∂μ ≤
-      e + ∫⁻ u in (ball z (R / L))ᶜ, ‖J u‖ₑ ^ p ∂μ := by
-    rw [← lintegral_inter_add_sdiff (fun u ↦ ‖J u‖ₑ ^ p) E
-      (measurableSet_ball (x := z) (ε := R / L))]
-    refine add_le_add ?_ (lintegral_mono_set fun x hx ↦ hx.2)
-    refine (setLIntegral_mono measurable_const fun u _ ↦ ?_).trans_eq (setLIntegral_one _)
-    refine ENNReal.rpow_le_one ?_ hp.le
-    rw [← ofReal_norm, ENNReal.ofReal_le_one]
-    exact (J.norm_coe_le_norm u).trans hJ1
-  have htail := setLIntegral_compl_ball_peak_le (R := R) hp hμ hL (z := z) hR0.le hm.le hMp hJd
-  have hmain : (2⁻¹ : ℝ≥0∞) ^ p * a ≤ C * (e + ENNReal.ofReal (CJ ^ p * (1 + R)⁻¹) *
-      ((1 + 2 * D) * ((D : ℝ≥0∞) ^ 6 * a))) := by
+  have htail : ∫⁻ u in (ball z (R / L))ᶜ, ‖J u‖ₑ ^ p ∂μ ≤ q * (K * a) := by
+    refine (setLIntegral_compl_ball_peak_le (R := R) hp hμ hL (z := z) hR0.le hm.le hMp
+      hJd).trans ?_
+    change (q : ℝ≥0∞) * _ ≤ _
+    rw [hK, ENNReal.coe_mul, ENNReal.coe_add, ENNReal.coe_mul, ENNReal.coe_one,
+      ENNReal.coe_ofNat, ENNReal.coe_pow, mul_assoc (1 + 2 * (D : ℝ≥0∞))]
+    gcongr
+  have hmain : (h : ℝ≥0∞) * a ≤ C * e + (C * q * K : ℝ≥0) * a := by
+    have h2 : (2⁻¹ : ℝ≥0∞) ^ p = h := by
+      rw [ENNReal.coe_rpow_of_nonneg _ hp.le, ENNReal.coe_inv two_ne_zero, ENNReal.coe_ofNat]
+    rw [← h2, ENNReal.coe_mul, ENNReal.coe_mul, mul_assoc, mul_assoc, ← mul_add]
     refine (measure_ball_le_lintegral_peak hd hp μ hL hJ hJz hJ1).trans ((hE J hJ).trans ?_)
     gcongr
-    refine hsplit.trans ?_
+    refine (setLIntegral_le_measure_inter_ball_add hp.le μ hJ1 E z (R / L)).trans ?_
     gcongr
-    exact htail.trans (by gcongr)
-  -- absorption, in `ℝ`
-  have hat : a ≠ ∞ := measure_ne_top _ _
-  have het : e ≠ ∞ := measure_ne_top _ _
-  have habs : c * a ≤ C * e := by
-    have h2 : (2⁻¹ : ℝ≥0∞) ^ p = ENNReal.ofReal h := by
-      rw [hh, ← ENNReal.ofReal_rpow_of_pos (by norm_num), ENNReal.ofReal_inv_of_pos two_pos,
-        ENNReal.ofReal_ofNat]
-    obtain ⟨a', ha'⟩ : ∃ a' : ℝ≥0, a = a' := ⟨a.toNNReal, (ENNReal.coe_toNNReal hat).symm⟩
-    obtain ⟨e', he'⟩ : ∃ e' : ℝ≥0, e = e' := ⟨e.toNNReal, (ENNReal.coe_toNNReal het).symm⟩
-    rw [h2, ha', he'] at hmain
-    rw [ha', he']
-    have h3 : h * a' ≤ C * (e' + CJ ^ p * (1 + R)⁻¹ * ((1 + 2 * D) * (D ^ 6 * a'))) := by
-      have hq : 0 ≤ CJ ^ p * (1 + R)⁻¹ := by positivity
-      have := ENNReal.toReal_mono (by finiteness) hmain
-      simpa [ENNReal.toReal_add, ENNReal.add_eq_top, ENNReal.mul_eq_top,
-        ENNReal.toReal_ofReal h0.le, ENNReal.toReal_ofReal hq] using this
-    have h4 : h / 2 * a' ≤ C * e' := by
-      have h5 : A * (1 + R)⁻¹ * a' ≤ h / 2 * a' := by gcongr
-      have : C * (e' + CJ ^ p * (1 + R)⁻¹ * ((1 + 2 * D) * (D ^ 6 * a'))) =
-          C * e' + A * (1 + R)⁻¹ * a' := by rw [hA]; ring
-      linarith
-    have h7 : (c : ℝ) = h / 2 := by
-      rw [hc, NNReal.coe_div, Real.coe_toNNReal _ h0.le, NNReal.coe_ofNat]
-    rw [← h7] at h4
-    exact_mod_cast h4
-  have hbig : μ (ball z (R / L)) ≤ (D : ℝ≥0∞) ^ (k + 6) * a := by
+  have habs : c * a ≤ C * e := half_mul_le_of_mul_le_add (measure_ne_top _ _) hsmall hmain
+  have hbig : μ (ball z (R / L)) ≤ ((D ^ (k + 6) : ℝ≥0) : ℝ≥0∞) * a := by
+    rw [ENNReal.coe_pow]
     refine hμ.measure_ball_le z (k + 6) ?_
     rw [← mul_div_assoc]
     gcongr
     rw [pow_add, ← hR]
     linarith
-  have hfin : ρ * (D : ℝ≥0) ^ (k + 6) * (C : ℝ≥0) ≤ c := by
-    rw [hρ, div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_iff₀ (by positivity), mul_assoc,
-      mul_comm (D ^ (k + 6))]
-    gcongr
-    · exact le_self_add
-    · exact le_self_add
-  have hfin' : (ρ : ℝ≥0∞) * (D : ℝ≥0∞) ^ (k + 6) * a ≤ e := by
-    rcases eq_or_ne C 0 with hC | hC
-    · have : a = 0 := by
-        rw [hC, ENNReal.coe_zero, zero_mul] at habs
-        exact (mul_eq_zero.1 (nonpos_iff_eq_zero.1 habs)).resolve_left
-          (ENNReal.coe_ne_zero.2 hc0.ne')
-      simp [this]
-    · refine (ENNReal.mul_le_mul_iff_right (a := (C : ℝ≥0∞)) (ENNReal.coe_ne_zero.2 hC)
-        ENNReal.coe_ne_top).1 ?_
-      calc (C : ℝ≥0∞) * (ρ * (D : ℝ≥0∞) ^ (k + 6) * a)
-          = ((ρ * D ^ (k + 6) * C : ℝ≥0) : ℝ≥0∞) * a := by push_cast; ring
-        _ ≤ c * a := by gcongr
-        _ ≤ C * e := habs
-  calc (ρ : ℝ≥0∞) * μ (ball z (R / L)) ≤ ρ * ((D : ℝ≥0∞) ^ (k + 6) * a) := by gcongr
-    _ = ρ * (D : ℝ≥0∞) ^ (k + 6) * a := (mul_assoc _ _ _).symm
-    _ ≤ e := hfin'
+  refine le_trans (by gcongr) (div_mul_le_of_mul_le_mul (by positivity) ?_ habs)
+  gcongr
+  exact le_self_add
 
 /-- **Proposition 2.1**, quantitative: if `∫ |Q|^p dμ ≤ C ∫_E |Q|^p dμ` for all `Q ∈ Π_L`, then
 `μ(E ∩ B(u, r/L)) ≥ ρ μ(B(u, r/L))` for all `u`, where `r` and `ρ` depend only on `d`, `p`, `C` and
