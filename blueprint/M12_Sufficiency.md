@@ -15,8 +15,8 @@ def lueckingSet (p : ℝ) (ε : ℝ≥0) (s : ℝ) (h : (𝔼 d) → ℂ) : Set 
 ### `exists_lintegral_compl_lueckingSet_le`
 ```lean
 /-- **Most of the norm is concentrated on `A`.** -/
-theorem exists_lintegral_compl_lueckingSet_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) {r : ℝ}
-    (hr : 0 < r) : ∃ C : ℝ≥0, ∀ L : ℕ, 1 ≤ L → ∀ q : MvPolynomial (Fin (d + 1)) ℂ,
+theorem exists_lintegral_compl_lueckingSet_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (r : ℝ) :
+    ∃ C : ℝ≥0, ∀ L : ℕ, 1 ≤ L → ∀ q : MvPolynomial (Fin (d + 1)) ℂ,
       q.laplacian = 0 → q.totalDegree ≤ L → ∀ ε : ℝ≥0,
         ∫⁻ u in (lueckingSet p ε (r / L) (evalE q))ᶜ, ‖evalSph d q u‖ₑ ^ p ∂(surface d) ≤
           C * ε * ∫⁻ u, ‖evalSph d q u‖ₑ ^ p ∂(surface d)
@@ -51,3 +51,13 @@ theorem proposition2_2 (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (D : ℝ≥0) {r 
 ```
 
 `L ≥ 1`: let `D' = max D 1`; apply the previous theorem with the doubling constant `D²` (`IsDoubling.mDoubling`) and the density `ρ/D' > 0` (`DenseBound.ball` gives `ρμ(ball) ≤ Dμ(E∩ball)`); these are fixed before `μ`. `L = 0`: `Q` is constant (`exists_eq_const_of_mem_polySpace_zero`) and `ρμ(univ) ≤ μ(E)`: `C = ρ⁻¹`. Take the maximum.
+
+## Implementation notes
+* `exists_lintegral_compl_lueckingSet_le` holds for every real `r`: if `r ≤ 0` the balls are empty
+  and `lueckingSet` is the whole sphere.
+* The two exchanges of integrals are `TauCeti.lintegral_mul_setLIntegral_eq`, with measurability
+  from `TauCeti.measurable_setLIntegral_of_measurableSet`.
+* The size of the balls of `σ` is bounded for every radius by one constant
+  (`exists_surface_ball_le`), and the balls of radii `r/L` and `1/L` are compared by doubling of `σ`.
+* Step 2 is `exists_lintegral_le_two_mul_lueckingSet`; steps 3 and 4 are
+  `setLIntegral_le_of_measure_ball_mul_le` followed by the bound for the bracket.

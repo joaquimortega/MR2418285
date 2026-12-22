@@ -76,3 +76,17 @@ theorem exists_lintegral_angDeriv_le (hd : 1 ≤ d) {p : ℝ} (hp : 0 < p) : ∃
 ```
 
 Pointwise at `u`, with `J_u ∈ Π_L` of `exists_peak_mul_le` for `σ`, `Q = evalSph q`, and `D = angDeriv i j` (a derivation): `D(QJ) = DQ·J + Q·DJ`, so `|DQ(u)| ≤ |D(QJ)(u)| + |Q(u)||DJ(u)| ≤ 18L‖QJ_u‖ + 9L‖QJ_u‖ = 27L‖QJ_u‖`. Insert first the pointwise bound of `‖QJ_u‖^p` (measurability). Then `∫|DQ|^p dσ ≤ (27L)^p A∫∫|Q(v)|^p(1+L dist)^{-m}σ(B(u,1/L))⁻¹dσ(v)dσ(u) ≤ C L^p∫|Q|^p dσ`, with `m` from `exists_lintegral_kernel_div_measure_ball_le`. (`J` is only given in `Π_L`; take a representing polynomial.)
+
+## Implementation notes
+* `exists_peak_mul_le`: one multiplies by `|J|` instead of dividing by it, so `J(v) ≠ 0` and the case
+  `S = 0` need no separate treatment. The estimate on `B(w,a)` is the private lemma
+  `rpow_norm_mul_le_of_mem_ball`.
+* The uses of Tonelli's theorem are the private lemma `lintegral_div_le_of_kernel`; the two
+  directions of Corollary 3.4 are `lintegral_le_lintegral_regDensity` and
+  `lintegral_regDensity_le_lintegral`.
+* `exists_polynomial_equiv_regDensity`: the zonal peak has exponent `m₂ + m₀`, with `m₀` from the
+  kernel bound `exists_lintegral_kernel_le` for `σ`, instead of `M` with `2^M ≥ 2^{m₂}·2D_σ`. The
+  two bounds are stated for any slowly varying function (`mul_le_mul_lintegral_zonal`,
+  `lintegral_zonal_le_mul`), and `R` is built in `exists_mem_polySpace_enorm_eq`.
+* `exists_lintegral_angDeriv_le`: the Leibniz estimate is
+  `norm_evalSph_angDeriv_le_of_peak`.

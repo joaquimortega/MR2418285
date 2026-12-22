@@ -7,9 +7,9 @@ module
 
 public import EquivalentNorms.Harmonics
 public import EquivalentNorms.Regularization
+public import TauCeti.MeasureTheory.Constructions.HaarToSphere
 public import TauCeti.Analysis.PDE.PoissonIntegral.Ball
-public import TauCeti.Analysis.InnerProductSpace.Harmonic.Analytic
-public import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
+public import TauCeti.Analysis.MvPolynomial.Jacobian
 
 /-!
 # Harmonic extension of the polynomials on the sphere (M09)
@@ -43,6 +43,7 @@ local notation "𝔼" d => EuclideanSpace ℝ (Fin (d + 1))
 def evalE (q : MvPolynomial (Fin (d + 1)) ℂ) (x : 𝔼 d) : ℂ :=
   MvPolynomial.eval (fun i ↦ ((x i : ℝ) : ℂ)) q
 
+/-- On the sphere, `evalE` is `evalSph`. -/
 theorem evalE_coe (q : MvPolynomial (Fin (d + 1)) ℂ) (u : Sph d) : evalE q u = evalSph d q u :=
   (evalSph_apply q u).symm
 
@@ -52,74 +53,20 @@ theorem evalE_coe (q : MvPolynomial (Fin (d + 1)) ℂ) (u : Sph d) : evalE q u =
 private def coordCLM (i : Fin (d + 1)) : (𝔼 d) →L[ℝ] ℂ :=
   Complex.ofRealCLM.comp (EuclideanSpace.proj i)
 
-private theorem evalE_eq (q : MvPolynomial (Fin (d + 1)) ℂ) (x : 𝔼 d) :
-    evalE q x = MvPolynomial.eval (fun i ↦ coordCLM i x) q := rfl
-
 private theorem contDiff_evalE (q : MvPolynomial (Fin (d + 1)) ℂ) {m : ℕ∞} :
-    ContDiff ℝ m (evalE q) := by
-  induction q using MvPolynomial.induction_on with
-  | C a =>
-    have h : evalE (MvPolynomial.C a : MvPolynomial (Fin (d + 1)) ℂ) = fun _ ↦ a := by
-      funext x
-      simp [evalE]
-    rw [h]
-    exact contDiff_const
-  | add p q hp hq =>
-    have h : evalE (p + q) = fun x ↦ evalE p x + evalE q x := by
-      funext x
-      simp [evalE]
-    rw [h]
-    exact hp.add hq
-  | mul_X p n hp =>
-    have h : evalE (p * MvPolynomial.X n) = fun x ↦ evalE p x * coordCLM n x := by
-      funext x
-      simp [evalE, coordCLM]
-    rw [h]
-    exact hp.mul (coordCLM n).contDiff
+    ContDiff ℝ m (evalE q) :=
+  MvPolynomial.contDiff_eval_euclidean_algebraMap q
 
-private theorem continuous_evalE (q : MvPolynomial (Fin (d + 1)) ℂ) : Continuous (evalE q) :=
+/-- The value of a polynomial is a continuous function on `ℝ^{d+1}`. -/
+theorem continuous_evalE (q : MvPolynomial (Fin (d + 1)) ℂ) : Continuous (evalE q) :=
   (contDiff_evalE q (m := 0)).continuous
 
 private theorem hasFDerivAt_evalE (q : MvPolynomial (Fin (d + 1)) ℂ) (x : 𝔼 d) :
     HasFDerivAt (evalE q) (∑ i, evalE (MvPolynomial.pderiv i q) x • coordCLM i) x := by
-  induction q using MvPolynomial.induction_on with
-  | C a =>
-    have h : evalE (MvPolynomial.C a : MvPolynomial (Fin (d + 1)) ℂ) = fun _ ↦ a := by
-      funext x
-      simp [evalE]
-    rw [h]
-    refine (hasFDerivAt_const a x).congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
-    simp [evalE]
-  | add p q hp hq =>
-    have h : evalE (p + q) = fun x ↦ evalE p x + evalE q x := by
-      funext x
-      simp [evalE]
-    rw [h]
-    refine (hp.add hq).congr_fderiv ?_
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    ext v
-    simp [evalE, add_mul]
-  | mul_X p n hp =>
-    have h : evalE (p * MvPolynomial.X n) = fun x ↦ evalE p x * coordCLM n x := by
-      funext x
-      simp [evalE, coordCLM]
-    rw [h]
-    refine (hp.mul (coordCLM n).hasFDerivAt).congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
-    have h' (i : Fin (d + 1)) : evalE (MvPolynomial.pderiv i (p * MvPolynomial.X n)) x =
-        evalE (MvPolynomial.pderiv i p) x * coordCLM n x + (if i = n then evalE p x else 0) := by
-      rcases eq_or_ne i n with rfl | hin
-      · simp [evalE, coordCLM]
-        ring
-      · simp [evalE, coordCLM, MvPolynomial.pderiv_X_of_ne hin.symm,
-          hin, mul_comm]
-    simp only [_root_.add_apply, _root_.smul_apply, FunLike.coe_sum, Finset.sum_apply, h',
-      smul_eq_mul, add_mul,
-      Finset.sum_add_distrib, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
-      Finset.mul_sum]
-    rw [add_comm]
-    congr 1
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  refine (((MvPolynomial.hasFDerivAt_eval q _).restrictScalars ℝ).comp x
+    (ContinuousLinearMap.pi coordCLM).hasFDerivAt).congr_fderiv ?_
+  ext v
+  simp [evalE, coordCLM]
 
 private theorem laplacian_evalE (q : MvPolynomial (Fin (d + 1)) ℂ) (x : 𝔼 d) :
     Laplacian.laplacian (evalE q) x = evalE q.laplacian x := by
@@ -202,14 +149,11 @@ private theorem sum_homogeneousComponent_of_le {q : MvPolynomial (Fin (d + 1)) �
 private theorem evalE_smul_of_isHomogeneous {p : MvPolynomial (Fin (d + 1)) ℂ} {l : ℕ}
     (hp : p.IsHomogeneous l) (t : ℝ) (x : 𝔼 d) :
     evalE p (t • x) = (t : ℂ) ^ l * evalE p x := by
-  simp only [evalE, MvPolynomial.eval_eq', Finset.mul_sum]
-  refine Finset.sum_congr rfl fun m hm ↦ ?_
-  have hm' : ∑ i, m i = l := by
-    rw [← Finsupp.degree_eq_sum, Finsupp.degree_eq_weight_one]
-    exact hp (MvPolynomial.mem_support_iff.1 hm)
-  simp only [PiLp.smul_apply, smul_eq_mul, Complex.ofReal_mul, mul_pow,
-    Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, hm']
-  ring
+  have h : (fun i ↦ (((t • x) i : ℝ) : ℂ)) = (t : ℂ) • fun i ↦ ((x i : ℝ) : ℂ) := by
+    ext i
+    simp
+  rw [evalE, h]
+  exact hp.eval_smul _ _
 
 /-- The combination `∑_{l ≤ L} c_l q_l` of the homogeneous components `q_l` of `q`. -/
 private def combine (c : ℕ → ℂ) (L : ℕ) (q : MvPolynomial (Fin (d + 1)) ℂ) :
@@ -379,6 +323,16 @@ theorem lintegral_evalE_smul_mono {p : ℝ} (hp : 1 ≤ p) {q : MvPolynomial (Fi
 
 /-! ### Growth outside the sphere -/
 
+/-- A finite quantity that is at most `a` plus half of itself is at most `2 a`. -/
+theorem le_two_mul_of_le_add_inv_two_mul {a x : ℝ≥0∞} (hx : x ≠ ∞) (h : x ≤ a + 2⁻¹ * x) :
+    x ≤ 2 * a := by
+  have h2 : 2⁻¹ * x ≠ ∞ := ENNReal.mul_ne_top (by simp) hx
+  have h1 : 2⁻¹ * x + 2⁻¹ * x = x := by
+    rw [← add_mul, ENNReal.inv_two_add_inv_two, one_mul]
+  have h3 : 2⁻¹ * x ≤ a := ENNReal.le_of_add_le_add_right h2 (h1.le.trans h)
+  rw [two_mul]
+  exact h1.symm.le.trans (add_le_add h3 h3)
+
 /-- `∂_s^k` of `s ↦ e^{as} q(e^s u)`, written with the homogeneous components of `q`;
 here `a = (d - 1) / 2`. -/
 private def radial (k L : ℕ) (q : MvPolynomial (Fin (d + 1)) ℂ) (s : ℝ) (x : 𝔼 d) : ℂ :=
@@ -426,7 +380,7 @@ private theorem angLin_apply (i j : Fin (d + 1)) (q : MvPolynomial (Fin (d + 1))
     angLin i j q = angDeriv i j q := by
   simp [angLin, angDeriv]
 
-/-- (b): the radial equation `H'' = a² H - ½ ∑ D_{ij}² H`, as an identity of polynomials. -/
+/-- The radial equation `H'' = a² H - ½ ∑ D_{ij}² H`, as an identity of polynomials. -/
 private theorem combine_radial_two (c : ℕ → ℂ) (L : ℕ) {q : MvPolynomial (Fin (d + 1)) ℂ}
     (hq : q.laplacian = 0) :
     combine (fun l ↦ ((l : ℂ) + ((d : ℂ) - 1) / 2) ^ 2 * c l) L q =
@@ -452,14 +406,59 @@ private theorem combine_radial_two (c : ℕ → ℂ) (L : ℕ) {q : MvPolynomial
   congr 2
   ring
 
-/-- (b), (d): Bernstein's inequality for the second derivative in the radial variable. -/
+/-- The polynomial whose restriction to the sphere is `u ↦ H(τ)(u) = e^{aτ} q(e^τ u)`, where
+`a = (d - 1) / 2`. -/
+private def expCombine (τ : ℝ) (L : ℕ) (q : MvPolynomial (Fin (d + 1)) ℂ) :
+    MvPolynomial (Fin (d + 1)) ℂ :=
+  combine (fun l ↦ (Real.exp (((l : ℝ) + ((d : ℝ) - 1) / 2) * τ) : ℂ)) L q
+
+private theorem radial_zero_eq_evalE_expCombine (τ : ℝ) (L : ℕ)
+    (q : MvPolynomial (Fin (d + 1)) ℂ) (x : 𝔼 d) :
+    radial 0 L q τ x = evalE (expCombine τ L q) x := by
+  rw [expCombine, evalE_combine, radial]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [pow_zero, one_mul]
+
+/-- The radial equation, as a pointwise bound for `H''` on the sphere. -/
+private theorem enorm_radial_two_le (L : ℕ) {q : MvPolynomial (Fin (d + 1)) ℂ}
+    (hq : q.laplacian = 0) (τ : ℝ) (u : Sph d) :
+    ‖radial 2 L q τ u‖ₑ ≤
+      ENNReal.ofReal ((((d : ℝ) - 1) / 2) ^ 2) * ‖evalSph d (expCombine τ L q) u‖ₑ +
+        ∑ z : Fin (d + 1) × Fin (d + 1),
+          ‖evalSph d (angDeriv z.1 z.2 (angDeriv z.1 z.2 (expCombine τ L q))) u‖ₑ := by
+  set a : ℝ := ((d : ℝ) - 1) / 2 with ha
+  set R := expCombine τ L q with hR
+  set D : Fin (d + 1) × Fin (d + 1) → C(Sph d, ℂ) := fun z ↦
+    evalSph d (angDeriv z.1 z.2 (angDeriv z.1 z.2 R))
+  have h2 : radial 2 L q τ u = evalE (combine (fun l ↦ ((l : ℂ) + ((d : ℂ) - 1) / 2) ^ 2 *
+      (Real.exp (((l : ℝ) + a) * τ) : ℂ)) L q) u := by
+    rw [evalE_combine, radial]
+    refine Finset.sum_congr rfl fun l _ ↦ ?_
+    simp [ha]
+  have h3 : radial 2 L q τ u =
+      ((a ^ 2 : ℝ) : ℂ) * evalSph d R u - (1 / 2 : ℂ) * ∑ z, D z u := by
+    rw [h2, combine_radial_two _ L hq, evalE_coe, hR, expCombine]
+    simp only [D, hR, expCombine, ← ha, map_sub, map_mul, map_sum, MvPolynomial.C_eq_smul_one,
+      map_smul, map_one, sub_apply, mul_apply, smul_apply, one_apply, sum_apply, smul_eq_mul,
+      mul_one, Fintype.sum_prod_type]
+    simp [ha]
+  have h4 : ‖(1 / 2 : ℂ)‖ₑ ≤ 1 := by
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_one.2 (by norm_num)
+  rw [h3]
+  refine eNorm_sub_le.trans (add_le_add (le_of_eq ?_) ?_)
+  · rw [eNorm_mul, ← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (sq_nonneg a)]
+  · rw [eNorm_mul]
+    exact (mul_le_of_le_one_left' h4).trans (eNorm_sum_le _ _)
+
+/-- Bernstein's inequality for the second derivative in the radial variable. -/
 private theorem exists_lintegral_radial_two_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) :
     ∃ B : ℝ≥0, ∀ L : ℕ, 1 ≤ L → ∀ q : MvPolynomial (Fin (d + 1)) ℂ, q.laplacian = 0 →
       ∀ τ : ℝ, ∫⁻ u : Sph d, ‖radial 2 L q τ u‖ₑ ^ p ∂(surface d) ≤
         B * (L : ℝ≥0∞) ^ (2 * p) * ∫⁻ u : Sph d, ‖radial 0 L q τ u‖ₑ ^ p ∂(surface d) := by
   have hp0 : 0 < p := zero_lt_one.trans_le hp
   obtain ⟨B, hB⟩ := exists_lintegral_angDeriv_le hd hp0
-  set a : ℝ := ((d : ℝ) - 1) / 2 with ha
+  set a : ℝ := ((d : ℝ) - 1) / 2
   set P : Finset (Option (Fin (d + 1) × Fin (d + 1))) := Finset.univ
   set M : ℝ≥0∞ := (P.card : ℝ≥0∞) ^ (p - 1) *
     (ENNReal.ofReal (a ^ 2) ^ p + ∑ _z : Fin (d + 1) × Fin (d + 1), (B : ℝ≥0∞) * B) with hM
@@ -471,39 +470,14 @@ private theorem exists_lintegral_radial_two_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 
         ENNReal.mul_ne_top ENNReal.coe_ne_top ENNReal.coe_ne_top
   refine ⟨M.toNNReal, fun L hL q hq τ ↦ ?_⟩
   rw [ENNReal.coe_toNNReal hMtop]
-  set c : ℕ → ℂ := fun l ↦ (Real.exp (((l : ℝ) + a) * τ) : ℂ) with hc
-  set R := combine c L q with hR
-  have h0 (x : 𝔼 d) : radial 0 L q τ x = evalE R x := by
-    rw [hR, evalE_combine, radial]
-    refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [pow_zero, one_mul]
-  have h2 (x : 𝔼 d) : radial 2 L q τ x =
-      evalE (combine (fun l ↦ ((l : ℂ) + ((d : ℂ) - 1) / 2) ^ 2 * c l) L q) x := by
-    rw [evalE_combine, radial]
-    refine Finset.sum_congr rfl fun l _ ↦ ?_
-    simp [hc, ha]
+  set R := expCombine τ L q with hR
   set D : Fin (d + 1) × Fin (d + 1) → C(Sph d, ℂ) := fun z ↦
     evalSph d (angDeriv z.1 z.2 (angDeriv z.1 z.2 R))
   set g : Option (Fin (d + 1) × Fin (d + 1)) → Sph d → ℝ≥0∞ := fun k u ↦
     k.elim (ENNReal.ofReal (a ^ 2) * ‖evalSph d R u‖ₑ) fun z ↦ ‖D z u‖ₑ with hg
   have hpt (u : Sph d) : ‖radial 2 L q τ u‖ₑ ≤ ∑ k ∈ P, g k u := by
-    have h3 : radial 2 L q τ u =
-        ((a ^ 2 : ℝ) : ℂ) * evalSph d R u - (1 / 2 : ℂ) * ∑ z, D z u := by
-      rw [h2, combine_radial_two c L hq, ← hR, evalE_coe]
-      simp only [D, map_sub, map_mul, map_sum, MvPolynomial.C_eq_smul_one, map_smul, map_one,
-        sub_apply, mul_apply, smul_apply,
-        one_apply, sum_apply, smul_eq_mul, mul_one,
-        Fintype.sum_prod_type]
-      simp [ha]
-    have h4 : ‖(1 / 2 : ℂ)‖ₑ ≤ 1 := by
-      rw [← ofReal_norm]
-      exact ENNReal.ofReal_le_one.2 (by norm_num)
-    rw [h3, Fintype.sum_option]
-    refine eNorm_sub_le.trans (add_le_add (le_of_eq ?_) ?_)
-    · simp only [hg, Option.elim_none, eNorm_mul]
-      rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (sq_nonneg a)]
-    · rw [eNorm_mul]
-      exact (mul_le_of_le_one_left' h4).trans (eNorm_sum_le _ _)
+    rw [Fintype.sum_option]
+    exact enorm_radial_two_le L hq τ u
   have hm (k : Option (Fin (d + 1) × Fin (d + 1))) : Measurable fun u ↦ g k u ^ p := by
     refine Measurable.pow_const ?_ p
     cases k with
@@ -511,7 +485,7 @@ private theorem exists_lintegral_radial_two_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 
     | some z => exact (D z).continuous.eNorm.measurable
   set I := ∫⁻ u : Sph d, ‖radial 0 L q τ u‖ₑ ^ p ∂(surface d) with hI
   have hIR : ∫⁻ u : Sph d, ‖evalSph d R u‖ₑ ^ p ∂(surface d) = I := by
-    simp only [hI, h0, evalE_coe]
+    simp only [hI, hR, radial_zero_eq_evalE_expCombine, evalE_coe]
   have hL1 : (1 : ℝ≥0∞) ≤ (L : ℝ≥0∞) ^ p :=
     ENNReal.one_le_rpow (by exact_mod_cast hL) hp0
   have hL2 : (L : ℝ≥0∞) ^ (2 * p) = (L : ℝ≥0∞) ^ p * (L : ℝ≥0∞) ^ p := by
@@ -547,7 +521,7 @@ private theorem exists_lintegral_radial_two_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 
         rw [← Finset.sum_mul, hM]
         ring
 
-/-- (c): Taylor's formula with integral remainder, symmetrized. -/
+/-- Taylor's formula with integral remainder, symmetrized. -/
 private theorem add_neg_eq_taylor {f f' f'' : ℝ → ℂ} (h1 : ∀ s, HasDerivAt f (f' s) s)
     (h2 : ∀ s, HasDerivAt f' (f'' s) s) (hc : Continuous f'') (s : ℝ) :
     f s + f (-s) = 2 * f 0 +
@@ -630,7 +604,126 @@ private theorem radial_zero_rpow_le {p : ℝ} (hp : 1 ≤ p) (L : ℕ)
   exact (((h2c.comp (continuous_const_mul t)).eNorm.measurable).add
     ((h2c.comp (continuous_const_mul t).neg).eNorm.measurable)).aemeasurable
 
-/-- (e): one step of width `b / L`. -/
+/-- The integrated form of `radial_zero_rpow_le`: if the means of `H''` at the times `±tθ`,
+`0 < θ ≤ 1`, are at most `Y`, then the mean of `H(t)` is controlled by those of `H(0)`, `H(-t)`
+and by `t^{2p} Y`. -/
+private theorem lintegral_radial_zero_le {p : ℝ} (hp : 1 ≤ p) (L : ℕ)
+    (q : MvPolynomial (Fin (d + 1)) ℂ) (t : ℝ) {Y : ℝ≥0∞}
+    (hY : ∀ θ ∈ Ioc (0 : ℝ) 1,
+      ∫⁻ u : Sph d, ‖radial 2 L q (t * θ) u‖ₑ ^ p ∂(surface d) ≤ Y ∧
+      ∫⁻ u : Sph d, ‖radial 2 L q (-(t * θ)) u‖ₑ ^ p ∂(surface d) ≤ Y) :
+    ∫⁻ u : Sph d, ‖radial 0 L q t u‖ₑ ^ p ∂(surface d) ≤ 3 ^ (p - 1) *
+      (2 ^ p * ∫⁻ u : Sph d, ‖radial 0 L q 0 u‖ₑ ^ p ∂(surface d) +
+        ∫⁻ u : Sph d, ‖radial 0 L q (-t) u‖ₑ ^ p ∂(surface d) +
+        ENNReal.ofReal (t ^ 2) ^ p * (2 ^ (p - 1) * (2 * Y))) := by
+  set ν : Measure ℝ := volume.restrict (Ioc 0 1) with hν
+  have : IsProbabilityMeasure ν := ⟨by simp [hν]⟩
+  have hcont (k : ℕ) : Continuous fun z : ℝ × Sph d ↦ radial k L q z.1 z.2 :=
+    (continuous_radial k L q).comp
+      (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
+  have hcontu (k : ℕ) (τ : ℝ) : Continuous fun u : Sph d ↦ radial k L q τ u :=
+    (hcont k).comp (Continuous.prodMk_right τ)
+  set G : Sph d → ℝ → ℝ≥0∞ := fun u θ ↦
+    ‖radial 2 L q (t * θ) u‖ₑ + ‖radial 2 L q (-(t * θ)) u‖ₑ
+  have hm1 : Measurable fun z : Sph d × ℝ ↦ ‖radial 2 L q (t * z.2) z.1‖ₑ :=
+    ((hcont 2).comp ((continuous_snd.const_mul t).prodMk continuous_fst)).eNorm.measurable
+  have hm2 : Measurable fun z : Sph d × ℝ ↦ ‖radial 2 L q (-(t * z.2)) z.1‖ₑ :=
+    ((hcont 2).comp ((continuous_snd.const_mul t).neg.prodMk continuous_fst)).eNorm.measurable
+  have hGm : Measurable (Function.uncurry G) := hm1.add hm2
+  have hdouble : ∫⁻ u, ∫⁻ θ, G u θ ^ p ∂ν ∂(surface d) ≤ 2 ^ (p - 1) * (2 * Y) := by
+    rw [lintegral_lintegral_swap (hGm.pow_const p).aemeasurable]
+    refine le_trans (lintegral_mono_ae (g := fun _ ↦ 2 ^ (p - 1) * (2 * Y)) ?_) (by simp)
+    refine (ae_restrict_mem measurableSet_Ioc).mono fun θ hθ ↦ ?_
+    have hmu (τ : ℝ) : Measurable fun u : Sph d ↦ ‖radial 2 L q τ u‖ₑ ^ p :=
+      (hcontu 2 τ).eNorm.measurable.pow_const p
+    refine (lintegral_mono fun u ↦ ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hp).trans ?_
+    rw [lintegral_const_mul _ (by exact (hmu _).add (hmu _)), lintegral_add_left (hmu _), two_mul]
+    exact mul_le_mul_right (add_le_add (hY θ hθ).1 (hY θ hθ).2) _
+  have hm0 (τ : ℝ) : Measurable fun u : Sph d ↦ ‖radial 0 L q τ u‖ₑ ^ p :=
+    (hcontu 0 τ).eNorm.measurable.pow_const p
+  refine (lintegral_mono fun u : Sph d ↦ radial_zero_rpow_le hp L q t u).trans ?_
+  have hmG : Measurable fun u ↦ ∫⁻ θ, G u θ ^ p ∂ν := (hGm.pow_const p).lintegral_prod_right'
+  have hm2p : Measurable fun u : Sph d ↦ 2 ^ p * ‖radial 0 L q 0 u‖ₑ ^ p := (hm0 0).const_mul _
+  have hm12 : Measurable fun u : Sph d ↦
+      2 ^ p * ‖radial 0 L q 0 u‖ₑ ^ p + ‖radial 0 L q (-t) u‖ₑ ^ p := hm2p.add (hm0 _)
+  have hm3 : Measurable fun u ↦ ENNReal.ofReal (t ^ 2) ^ p * ∫⁻ θ, G u θ ^ p ∂ν :=
+    hmG.const_mul _
+  have hm123 : Measurable fun u : Sph d ↦
+      2 ^ p * ‖radial 0 L q 0 u‖ₑ ^ p + ‖radial 0 L q (-t) u‖ₑ ^ p +
+        ENNReal.ofReal (t ^ 2) ^ p * ∫⁻ θ, G u θ ^ p ∂ν := hm12.add hm3
+  rw [lintegral_const_mul _ hm123, lintegral_add_left hm12, lintegral_add_left hm2p,
+    lintegral_const_mul _ (hm0 0), lintegral_const_mul _ hmG]
+  exact mul_le_mul_right (add_le_add le_rfl (mul_le_mul_right hdouble _)) _
+
+/-- The means of `H(τ)` are bounded on compact intervals. -/
+private theorem biSup_lintegral_radial_zero_ne_top {p : ℝ} (hp : 0 ≤ p) (L : ℕ)
+    (q : MvPolynomial (Fin (d + 1)) ℂ) (s : ℝ) :
+    ⨆ τ ∈ Icc (0 : ℝ) s, ∫⁻ u : Sph d, ‖radial 0 L q τ u‖ₑ ^ p ∂(surface d) ≠ ∞ := by
+  have hcpt : IsCompact (Icc (0 : ℝ) s ×ˢ (univ : Set (Sph d))) :=
+    isCompact_Icc.prod isCompact_univ
+  have hcont : Continuous fun z : ℝ × Sph d ↦ radial 0 L q z.1 z.2 :=
+    (continuous_radial 0 L q).comp
+      (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
+  obtain ⟨M, hM⟩ := hcpt.exists_bound_of_continuousOn hcont.continuousOn
+  refine ne_top_of_le_ne_top (b := ENNReal.ofReal M ^ p * surface d univ) (ENNReal.mul_ne_top
+    (ENNReal.rpow_ne_top_of_nonneg hp ENNReal.ofReal_ne_top) (measure_ne_top _ _)) ?_
+  refine iSup₂_le fun τ hτ ↦ ?_
+  rw [← lintegral_const]
+  refine lintegral_mono fun u ↦ ENNReal.rpow_le_rpow ?_ hp
+  rw [← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal (hM (τ, u) ⟨hτ, mem_univ u⟩)
+
+/-- For negative times the mean of `H` is at most that of `q` on the unit sphere. -/
+private theorem lintegral_radial_zero_neg_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) {L : ℕ}
+    {q : MvPolynomial (Fin (d + 1)) ℂ} (hq : q.laplacian = 0) (hqL : q.totalDegree ≤ L) {τ : ℝ}
+    (hτ : 0 ≤ τ) : ∫⁻ u : Sph d, ‖radial 0 L q (-τ) u‖ₑ ^ p ∂(surface d) ≤
+      ∫⁻ u : Sph d, ‖evalE q u‖ₑ ^ p ∂(surface d) := by
+  have hp0 : 0 < p := zero_lt_one.trans_le hp
+  have ha0 : 0 ≤ ((d : ℝ) - 1) / 2 := by
+    have : (1 : ℝ) ≤ d := by exact_mod_cast hd
+    linarith
+  have h1 : ∫⁻ u : Sph d, ‖radial 0 L q (-τ) u‖ₑ ^ p ∂(surface d) ≤
+      ∫⁻ u : Sph d, ‖evalE q (Real.exp (-τ) • (u : 𝔼 d))‖ₑ ^ p ∂(surface d) := by
+    refine lintegral_mono fun u ↦ ENNReal.rpow_le_rpow ?_ hp0.le
+    rw [radial_zero_eq L hqL, eNorm_mul]
+    refine mul_le_of_le_one_left' ?_
+    rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+    refine ENNReal.ofReal_le_one.2 (Real.exp_le_one_iff.2 ?_)
+    rw [mul_neg]
+    exact neg_nonpos.2 (mul_nonneg ha0 hτ)
+  have h2 := lintegral_evalE_smul_mono hp hq (Real.exp_pos (-τ)).le
+    (Real.exp_le_one_iff.2 (neg_nonpos.2 hτ))
+  simp only [one_smul] at h2
+  exact h1.trans h2
+
+/-- A positive step `b ≤ 1` small enough to make `K b ≤ 1/2`. -/
+private theorem exists_mul_ofReal_le_inv_two {K : ℝ≥0∞} (hK : K ≠ ∞) :
+    ∃ b : ℝ, 0 < b ∧ b ≤ 1 ∧ K * ENNReal.ofReal b ≤ 2⁻¹ := by
+  refine ⟨min 1 (1 / (2 * (K.toReal + 1))), lt_min one_pos (by positivity), min_le_left _ _, ?_⟩
+  have h1 : K.toReal * min 1 (1 / (2 * (K.toReal + 1))) ≤ 1 / 2 := by
+    refine (mul_le_mul_of_nonneg_left (min_le_right _ _) ENNReal.toReal_nonneg).trans ?_
+    rw [mul_one_div, div_le_div_iff₀ (by positivity) two_pos]
+    linarith
+  refine le_of_eq_of_le
+    (b := ENNReal.ofReal (K.toReal * min 1 (1 / (2 * (K.toReal + 1))))) ?_
+    ((ENNReal.ofReal_le_ofReal h1).trans_eq ?_)
+  · rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hK]
+  · rw [one_div, ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
+
+/-- If `0 ≤ t ≤ b / L` with `b ≤ 1` and `p ≥ 1`, then `t^{2p} L^{2p} ≤ b`. -/
+private theorem ofReal_sq_rpow_mul_le {p : ℝ} (hp : 1 ≤ p) {t b : ℝ} {L : ℕ} (ht : 0 ≤ t)
+    (htL : t * L ≤ b) (hb : b ≤ 1) :
+    ENNReal.ofReal (t ^ 2) ^ p * (L : ℝ≥0∞) ^ (2 * p) ≤ ENNReal.ofReal b := by
+  have h1 : ENNReal.ofReal (t ^ 2) ^ p * (L : ℝ≥0∞) ^ (2 * p) =
+      ENNReal.ofReal (t * L) ^ (2 * p) := by
+    rw [ENNReal.ofReal_mul ht, ENNReal.ofReal_natCast,
+      ENNReal.mul_rpow_of_nonneg _ _ (by positivity : (0 : ℝ) ≤ 2 * p),
+      ENNReal.ofReal_pow ht, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, Nat.cast_ofNat]
+  rw [h1]
+  refine (ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal htL) (by positivity)).trans ?_
+  exact ENNReal.rpow_le_self_of_le_one (ENNReal.ofReal_le_one.2 hb) (by linarith)
+
+/-- One step of width `b / L` of the growth estimate outside the sphere. -/
 private theorem exists_lintegral_exp_smul_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) :
     ∃ b : ℝ, 0 < b ∧ ∃ C : ℝ≥0, 1 ≤ C ∧ ∀ L : ℕ, 1 ≤ L →
       ∀ q : MvPolynomial (Fin (d + 1)) ℂ, q.laplacian = 0 → q.totalDegree ≤ L →
@@ -643,18 +736,7 @@ private theorem exists_lintegral_exp_smul_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 �
   have hKtop : K ≠ ∞ := ENNReal.mul_ne_top (ENNReal.mul_ne_top
     (ENNReal.rpow_ne_top_of_nonneg hp0.le (by simp))
     (ENNReal.rpow_ne_top_of_nonneg hp0.le (by simp))) ENNReal.coe_ne_top
-  set b : ℝ := min 1 (1 / (2 * (K.toReal + 1)))
-  have hb : 0 < b := lt_min one_pos (by positivity)
-  have hb1 : b ≤ 1 := min_le_left _ _
-  have hKb : K * ENNReal.ofReal b ≤ 2⁻¹ := by
-    have h1 : K.toReal * b ≤ 1 / 2 := by
-      refine (mul_le_mul_of_nonneg_left (min_le_right _ _) ENNReal.toReal_nonneg).trans ?_
-      rw [mul_one_div, div_le_div_iff₀ (by positivity) two_pos]
-      linarith
-    refine le_of_eq_of_le (b := ENNReal.ofReal (K.toReal * b)) ?_
-      ((ENNReal.ofReal_le_ofReal h1).trans_eq ?_)
-    · rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hKtop]
-    · rw [one_div, ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
+  obtain ⟨b, hb, hb1, hKb⟩ := exists_mul_ofReal_le_inv_two hKtop
   set C₀ : ℝ≥0∞ := 2 * (3 ^ p * (2 ^ p + 1)) with hC₀
   have hC₀top : C₀ ≠ ∞ := ENNReal.mul_ne_top (by simp) (ENNReal.mul_ne_top
     (ENNReal.rpow_ne_top_of_nonneg hp0.le (by simp))
@@ -668,113 +750,27 @@ private theorem exists_lintegral_exp_smul_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 �
   have hLpos : (0 : ℝ) < L := by exact_mod_cast hL
   set s₀ : ℝ := b / L
   have hs₀0 : 0 ≤ s₀ := (div_pos hb hLpos).le
-  set a : ℝ := ((d : ℝ) - 1) / 2 with ha
-  have ha0 : 0 ≤ a := by
-    have : (1 : ℝ) ≤ d := by exact_mod_cast hd
-    rw [ha]
-    linarith
-  have hcont (k : ℕ) : Continuous fun z : ℝ × Sph d ↦ radial k L q z.1 z.2 :=
-    (continuous_radial k L q).comp
-      (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
-  have hcontu (k : ℕ) (τ : ℝ) : Continuous fun u : Sph d ↦ radial k L q τ u :=
-    (hcont k).comp (Continuous.prodMk_right τ)
   set I : ℝ → ℝ≥0∞ := fun τ ↦ ∫⁻ u : Sph d, ‖radial 0 L q τ u‖ₑ ^ p ∂(surface d) with hI
   set N := ∫⁻ u : Sph d, ‖evalE q u‖ₑ ^ p ∂(surface d) with hN
-  have hH0 (u : Sph d) : radial 0 L q 0 u = evalE q u := by
-    rw [radial_zero_eq L hqL]
-    simp
-  have hI0 : I 0 = N := by simp only [hI, hN, hH0]
+  have hI0 : I 0 = N := by simp [hI, hN, radial_zero_eq L hqL]
   set X : ℝ≥0∞ := ⨆ τ ∈ Icc (0 : ℝ) s₀, I τ
   have hIX (τ : ℝ) (hτ : τ ∈ Icc (0 : ℝ) s₀) : I τ ≤ X := le_iSup₂ (f := fun τ _ ↦ I τ) τ hτ
   have hNX : N ≤ X := hI0 ▸ hIX 0 ⟨le_rfl, hs₀0⟩
-  have hXtop : X ≠ ∞ := by
-    have hcpt : IsCompact (Icc (0 : ℝ) s₀ ×ˢ (univ : Set (Sph d))) :=
-      isCompact_Icc.prod isCompact_univ
-    obtain ⟨M, hM⟩ := hcpt.exists_bound_of_continuousOn (hcont 0).continuousOn
-    have h : X ≤ ENNReal.ofReal M ^ p * surface d univ := by
-      refine iSup₂_le fun τ hτ ↦ ?_
-      rw [← lintegral_const]
-      refine lintegral_mono fun u ↦ ENNReal.rpow_le_rpow ?_ hp0.le
-      rw [← ofReal_norm]
-      exact ENNReal.ofReal_le_ofReal (hM (τ, u) ⟨hτ, mem_univ u⟩)
-    exact ne_top_of_le_ne_top (ENNReal.mul_ne_top
-      (ENNReal.rpow_ne_top_of_nonneg hp0.le ENNReal.ofReal_ne_top) (measure_ne_top _ _)) h
-  have hIneg (τ : ℝ) (hτ : 0 ≤ τ) : I (-τ) ≤ N := by
-    have h1 : I (-τ) ≤
-        ∫⁻ u : Sph d, ‖evalE q (Real.exp (-τ) • (u : 𝔼 d))‖ₑ ^ p ∂(surface d) := by
-      refine lintegral_mono fun u ↦ ENNReal.rpow_le_rpow ?_ hp0.le
-      rw [radial_zero_eq L hqL, eNorm_mul]
-      refine mul_le_of_le_one_left' ?_
-      rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
-      refine ENNReal.ofReal_le_one.2 (Real.exp_le_one_iff.2 ?_)
-      rw [← ha, mul_neg]
-      exact neg_nonpos.2 (mul_nonneg ha0 hτ)
-    have h2 := lintegral_evalE_smul_mono hp hq (Real.exp_pos (-τ)).le
-      (Real.exp_le_one_iff.2 (neg_nonpos.2 hτ))
-    simp only [one_smul] at h2
-    exact h1.trans h2
-  have hIsym (τ : ℝ) (hτ : τ ∈ Icc (0 : ℝ) s₀) : I τ ≤ X ∧ I (-τ) ≤ X :=
-    ⟨hIX τ hτ, (hIneg τ hτ.1).trans hNX⟩
+  have hXtop : X ≠ ∞ := biSup_lintegral_radial_zero_ne_top hp0.le L q s₀
+  have hIneg (τ : ℝ) (hτ : 0 ≤ τ) : I (-τ) ≤ N := lintegral_radial_zero_neg_le hd hp hq hqL hτ
   set A : ℝ≥0∞ := 3 ^ p * (2 ^ p + 1) * N with hA
   have hmain : X ≤ A + 2⁻¹ * X := by
     refine iSup₂_le fun t ht ↦ ?_
-    set ν : Measure ℝ := volume.restrict (Ioc 0 1) with hν
-    have : IsProbabilityMeasure ν := ⟨by simp [hν]⟩
-    set G : Sph d → ℝ → ℝ≥0∞ := fun u θ ↦
-      ‖radial 2 L q (t * θ) u‖ₑ + ‖radial 2 L q (-(t * θ)) u‖ₑ
-    have hm1 : Measurable fun z : Sph d × ℝ ↦ ‖radial 2 L q (t * z.2) z.1‖ₑ :=
-      ((hcont 2).comp ((continuous_snd.const_mul t).prodMk continuous_fst)).eNorm.measurable
-    have hm2 : Measurable fun z : Sph d × ℝ ↦ ‖radial 2 L q (-(t * z.2)) z.1‖ₑ :=
-      ((hcont 2).comp ((continuous_snd.const_mul t).neg.prodMk continuous_fst)).eNorm.measurable
-    have hGm : Measurable (Function.uncurry G) := hm1.add hm2
-    have hJ (τ : ℝ) : ∫⁻ u : Sph d, ‖radial 2 L q τ u‖ₑ ^ p ∂(surface d) ≤
-        B * (L : ℝ≥0∞) ^ (2 * p) * I τ := hB L hL q hq τ
-    have hdouble : ∫⁻ u, ∫⁻ θ, G u θ ^ p ∂ν ∂(surface d) ≤
-        2 ^ (p - 1) * (2 * (B * (L : ℝ≥0∞) ^ (2 * p) * X)) := by
-      rw [lintegral_lintegral_swap (hGm.pow_const p).aemeasurable]
-      refine le_trans (lintegral_mono_ae (g := fun _ ↦
-        2 ^ (p - 1) * (2 * (B * (L : ℝ≥0∞) ^ (2 * p) * X))) ?_) (by simp)
-      refine (ae_restrict_mem measurableSet_Ioc).mono fun θ hθ ↦ ?_
-      have htθ : t * θ ∈ Icc (0 : ℝ) s₀ :=
-        ⟨mul_nonneg ht.1 hθ.1.le, (mul_le_of_le_one_right ht.1 hθ.2).trans ht.2⟩
-      have hmu (τ : ℝ) : Measurable fun u : Sph d ↦ ‖radial 2 L q τ u‖ₑ ^ p :=
-        (hcontu 2 τ).eNorm.measurable.pow_const p
-      refine (lintegral_mono fun u ↦ ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hp).trans ?_
-      rw [lintegral_const_mul _ (by exact (hmu _).add (hmu _)), lintegral_add_left (hmu _), two_mul]
-      refine mul_le_mul_right (add_le_add ?_ ?_) _
-      · exact (hJ _).trans (mul_le_mul_right (hIsym _ htθ).1 _)
-      · exact (hJ _).trans (mul_le_mul_right (hIsym _ htθ).2 _)
-    have hsmall : ENNReal.ofReal (t ^ 2) ^ p * (L : ℝ≥0∞) ^ (2 * p) ≤ ENNReal.ofReal b := by
-      have htL : t * L ≤ b := (le_div_iff₀ hLpos).1 ht.2
-      have h1 : ENNReal.ofReal (t ^ 2) ^ p * (L : ℝ≥0∞) ^ (2 * p) =
-          ENNReal.ofReal (t * L) ^ (2 * p) := by
-        rw [ENNReal.ofReal_mul ht.1, ENNReal.ofReal_natCast,
-          ENNReal.mul_rpow_of_nonneg _ _ (by positivity : (0 : ℝ) ≤ 2 * p),
-          ENNReal.ofReal_pow ht.1, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, Nat.cast_ofNat]
-      rw [h1]
-      refine (ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal htL) (by positivity)).trans ?_
-      exact ENNReal.rpow_le_self_of_le_one (ENNReal.ofReal_le_one.2 hb1) (by linarith)
-    have hm0 (τ : ℝ) : Measurable fun u : Sph d ↦ ‖radial 0 L q τ u‖ₑ ^ p :=
-      (hcontu 0 τ).eNorm.measurable.pow_const p
     have hint : I t ≤ 3 ^ (p - 1) * (2 ^ p * N + N +
         ENNReal.ofReal (t ^ 2) ^ p * (2 ^ (p - 1) * (2 * (B * (L : ℝ≥0∞) ^ (2 * p) * X)))) := by
-      refine (lintegral_mono fun u : Sph d ↦ radial_zero_rpow_le hp L q t u).trans ?_
-      have hmG : Measurable fun u ↦ ∫⁻ θ, G u θ ^ p ∂ν :=
-        (hGm.pow_const p).lintegral_prod_right'
-      have hm2p : Measurable fun u : Sph d ↦ 2 ^ p * ‖radial 0 L q 0 u‖ₑ ^ p :=
-        (hm0 0).const_mul _
-      have hm12 : Measurable fun u : Sph d ↦
-          2 ^ p * ‖radial 0 L q 0 u‖ₑ ^ p + ‖radial 0 L q (-t) u‖ₑ ^ p := hm2p.add (hm0 _)
-      have hm3 : Measurable fun u ↦ ENNReal.ofReal (t ^ 2) ^ p * ∫⁻ θ, G u θ ^ p ∂ν :=
-        hmG.const_mul _
-      have hm123 : Measurable fun u : Sph d ↦
-          2 ^ p * ‖radial 0 L q 0 u‖ₑ ^ p + ‖radial 0 L q (-t) u‖ₑ ^ p +
-            ENNReal.ofReal (t ^ 2) ^ p * ∫⁻ θ, G u θ ^ p ∂ν := hm12.add hm3
-      rw [lintegral_const_mul _ hm123, lintegral_add_left hm12, lintegral_add_left hm2p,
-        lintegral_const_mul _ (hm0 0), lintegral_const_mul _ hmG]
-      refine mul_le_mul_right (add_le_add (add_le_add ?_ (hIneg t ht.1))
-        (mul_le_mul_right hdouble _)) _
-      exact le_of_eq (congrArg _ hI0)
+      refine (lintegral_radial_zero_le hp L q t (Y := B * (L : ℝ≥0∞) ^ (2 * p) * X)
+        fun θ hθ ↦ ?_).trans ?_
+      · have htθ : t * θ ∈ Icc (0 : ℝ) s₀ :=
+          ⟨mul_nonneg ht.1 hθ.1.le, (mul_le_of_le_one_right ht.1 hθ.2).trans ht.2⟩
+        exact ⟨(hB L hL q hq _).trans (mul_le_mul_right (hIX _ htθ) _),
+          (hB L hL q hq _).trans (mul_le_mul_right ((hIneg _ htθ.1).trans hNX) _)⟩
+      exact mul_le_mul_right (add_le_add (add_le_add (le_of_eq (congrArg _ hI0))
+        (hIneg t ht.1)) le_rfl) _
     have h3 : (3 : ℝ≥0∞) ^ (p - 1) ≤ 3 ^ p :=
       ENNReal.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith)
     have h2 : (2 : ℝ≥0∞) ^ (p - 1) * 2 = 2 ^ p := by
@@ -786,15 +782,12 @@ private theorem exists_lintegral_exp_smul_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 �
         A + K * (ENNReal.ofReal (t ^ 2) ^ p * (L : ℝ≥0∞) ^ (2 * p)) * X := by
       rw [hA, hK, ← h2]
       ring
+    have hsmall := ofReal_sq_rpow_mul_le hp ht.1 ((le_div_iff₀ hLpos).1 ht.2) hb1
     rw [h4]
     exact add_le_add le_rfl (mul_le_mul_left ((mul_le_mul_right hsmall _).trans hKb) _)
-  have hXA : X ≤ 2 * A := by
-    have h2 : 2⁻¹ * X ≠ ∞ := ENNReal.mul_ne_top (by simp) hXtop
-    have h1 : 2⁻¹ * X + 2⁻¹ * X = X := by
-      rw [← add_mul, ENNReal.inv_two_add_inv_two, one_mul]
-    have h3 : 2⁻¹ * X ≤ A := ENNReal.le_of_add_le_add_right h2 (h1.le.trans hmain)
-    rw [two_mul]
-    exact h1.symm.le.trans (add_le_add h3 h3)
+  have ha0 : 0 ≤ ((d : ℝ) - 1) / 2 := by
+    have : (1 : ℝ) ≤ d := by exact_mod_cast hd
+    linarith
   calc ∫⁻ u : Sph d, ‖evalE q (Real.exp s • (u : 𝔼 d))‖ₑ ^ p ∂(surface d)
       ≤ I s := by
         refine lintegral_mono fun u ↦ ENNReal.rpow_le_rpow ?_ hp0.le
@@ -804,7 +797,7 @@ private theorem exists_lintegral_exp_smul_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 �
         exact ENNReal.one_le_ofReal.2 (Real.one_le_exp (mul_nonneg ha0 hs))
     _ ≤ X := hIX s ⟨hs, hsb⟩
     _ ≤ C₀ * N := by
-        refine hXA.trans_eq ?_
+        refine (le_two_mul_of_le_add_inv_two_mul hXtop hmain).trans_eq ?_
         rw [hA, hC₀]
         ring
 
@@ -816,7 +809,7 @@ theorem exists_lintegral_evalE_smul_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (
         ∫⁻ u : Sph d, ‖evalE q (t • (u : 𝔼 d))‖ₑ ^ p ∂(surface d) ≤
           C * ∫⁻ u, ‖evalSph d q u‖ₑ ^ p ∂(surface d) := by
   obtain ⟨b, hb, C, hC, hstep⟩ := exists_lintegral_exp_smul_le hd hp
-  -- (f): iterate the step.
+  -- iterate the step
   have hiter (L : ℕ) (hL : 1 ≤ L) (k : ℕ) : ∀ q : MvPolynomial (Fin (d + 1)) ℂ, q.laplacian = 0 →
       q.totalDegree ≤ L → ∀ s : ℝ, 0 ≤ s → s ≤ k * (b / L) →
         ∫⁻ u : Sph d, ‖evalE q (Real.exp s • (u : 𝔼 d))‖ₑ ^ p ∂(surface d) ≤
@@ -862,10 +855,15 @@ theorem exists_lintegral_evalE_smul_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (
   rwa [Real.exp_log (by linarith)] at h
 
 /-- **Corollary 4.3 of Marzo**: the `L^p` norm on a shell of width `r/L` around the sphere. -/
-theorem exists_lintegral_shell_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) {r : ℝ} (hr : 0 < r) :
+theorem exists_lintegral_shell_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (r : ℝ) :
     ∃ C : ℝ≥0, ∀ L : ℕ, 1 ≤ L → ∀ q : MvPolynomial (Fin (d + 1)) ℂ, q.laplacian = 0 →
       q.totalDegree ≤ L → ∫⁻ x in {x : 𝔼 d | |1 - ‖x‖| < r / L}, ‖evalE q x‖ₑ ^ p ≤
         C * (L : ℝ≥0∞)⁻¹ * ∫⁻ u, ‖evalSph d q u‖ₑ ^ p ∂(surface d) := by
+  rcases le_or_gt r 0 with hr | hr
+  · refine ⟨0, fun L _ q _ _ ↦ ?_⟩
+    have h : {x : 𝔼 d | |1 - ‖x‖| < r / L} = ∅ := eq_empty_of_forall_notMem fun x hx ↦
+      (abs_nonneg _).not_gt (hx.trans_le (div_nonpos_of_nonpos_of_nonneg hr (Nat.cast_nonneg L)))
+    simp [h]
   obtain ⟨C, hC⟩ := exists_lintegral_evalE_smul_le hd hp r
   refine ⟨C * (2 * r.toNNReal * (1 + r.toNNReal) ^ d), fun L hL q hq hqL ↦ ?_⟩
   set R : ℝ := r / L with hR
@@ -873,73 +871,44 @@ theorem exists_lintegral_shell_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) {r : �
   have hRr : R ≤ r := div_le_self hr.le (by exact_mod_cast hL)
   set F : (𝔼 d) → ℝ≥0∞ := fun x ↦ ‖evalE q x‖ₑ ^ p
   have hFm : Measurable F := (continuous_evalE q).eNorm.measurable.pow_const p
-  set S : Set (Ioi (0 : ℝ)) := {t | |1 - (t : ℝ)| < R}
-  have hS : MeasurableSet S := by
-    refine (isOpen_lt ?_ continuous_const).measurableSet
-    fun_prop
-  have hdim : Module.finrank ℝ (𝔼 d) - 1 = d := by simp
+  set A : Set (𝔼 d) := {x | |1 - ‖x‖| < R}
+  have hA : MeasurableSet A := (isOpen_lt (by fun_prop) continuous_const).measurableSet
+  set G : Sph d → ℝ → ℝ≥0∞ := fun u t ↦
+    ENNReal.ofReal (t ^ d) * A.indicator F (t • (u : 𝔼 d)) with hG
+  have hGm : Measurable (Function.uncurry G) :=
+    (measurable_snd.pow_const d).ennreal_ofReal.mul ((hFm.indicator hA).comp
+      (measurable_snd.smul (measurable_subtypeVal.comp measurable_fst)))
   -- polar coordinates
-  have hpolar : ∫⁻ x in {x : 𝔼 d | |1 - ‖x‖| < R}, F x =
-      ∫⁻ t in S, ∫⁻ u : Sph d, F ((t : ℝ) • (u : 𝔼 d)) ∂(surface d)
-        ∂(Measure.volumeIoiPow d) := by
-    have hA : MeasurableSet {x : 𝔼 d | |1 - ‖x‖| < R} :=
-      (isOpen_lt (by fun_prop) continuous_const).measurableSet
-    set G : Sph d × Ioi (0 : ℝ) → ℝ≥0∞ := fun z ↦
-      S.indicator (fun t ↦ F ((t : ℝ) • (z.1 : 𝔼 d))) z.2 with hG
-    have hGm : Measurable G := by
-      have h : G = (Prod.snd ⁻¹' S).indicator fun z : Sph d × Ioi (0 : ℝ) ↦
-          F ((z.2 : ℝ) • (z.1 : 𝔼 d)) := by
-        funext z
-        rfl
-      rw [h]
-      refine (hFm.comp ?_).indicator (measurable_snd hS)
-      fun_prop
-    have h1 : ∫⁻ x in {x : 𝔼 d | |1 - ‖x‖| < R}, F x =
-        ∫⁻ x : ({0}ᶜ : Set (𝔼 d)), G (homeomorphUnitSphereProd (𝔼 d) x)
-          ∂(volume.comap Subtype.val) := by
-      have h2 (x : ({0}ᶜ : Set (𝔼 d))) : G (homeomorphUnitSphereProd (𝔼 d) x) =
-          {x : 𝔼 d | |1 - ‖x‖| < R}.indicator F x := by
-        have hx : ‖(x : 𝔼 d)‖ ≠ 0 := norm_ne_zero_iff.2 x.property
-        simp only [hG, S, indicator_apply, mem_ofPred_eq, homeomorphUnitSphereProd_apply_snd_coe,
-          homeomorphUnitSphereProd_apply_fst_coe, smul_inv_smul₀ hx]
-      simp only [h2]
-      rw [lintegral_subtype_comap (measurableSet_singleton _).compl,
-        restrict_compl_singleton, lintegral_indicator hA]
-    rw [h1, (Measure.measurePreserving_homeomorphUnitSphereProd
-      (volume : Measure (𝔼 d))).lintegral_comp hGm, hdim,
-      lintegral_prod_symm _ hGm.aemeasurable, ← lintegral_indicator hS]
-    refine lintegral_congr fun t ↦ ?_
-    by_cases ht : t ∈ S
-    · simp only [hG, indicator_of_mem ht]
-    · simp only [hG, indicator_of_notMem ht, lintegral_zero]
-  -- the radial measure of the shell
-  have hvol : Measure.volumeIoiPow d S ≤ ENNReal.ofReal ((1 + r) ^ d) * ENNReal.ofReal (2 * R) := by
-    rw [Measure.volumeIoiPow, withDensity_apply _ hS]
-    refine (setLIntegral_mono' hS (g := fun _ ↦ ENNReal.ofReal ((1 + r) ^ d)) fun t ht ↦ ?_).trans
-      ?_
-    · refine ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (le_of_lt t.property) ?_ d)
-      have := (abs_lt.1 (show |1 - (t : ℝ)| < R from ht)).1
-      linarith
-    rw [setLIntegral_const]
-    refine mul_le_mul_right ?_ _
-    rw [comap_subtypeVal_apply measurableSet_Ioi]
-    have h : Subtype.val '' S ⊆ Ioo (1 - R) (1 + R) := by
-      rintro _ ⟨t, ht, rfl⟩
-      have := abs_lt.1 (show |1 - (t : ℝ)| < R from ht)
-      exact ⟨by linarith, by linarith⟩
-    refine (measure_mono h).trans_eq ?_
-    rw [Real.volume_Ioo]
-    congr 1
-    ring
-  have hbound : ∀ t ∈ S, ∫⁻ u : Sph d, F ((t : ℝ) • (u : 𝔼 d)) ∂(surface d) ≤ C * N := by
+  have hpolar : ∫⁻ x in A, F x = ∫⁻ t in Ioi (0 : ℝ), ∫⁻ u : Sph d, G u t ∂(surface d) := by
+    rw [← lintegral_indicator hA,
+      TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi (μ := volume) (hFm.indicator hA),
+      finrank_euclideanSpace_fin, Nat.add_sub_cancel]
+    exact lintegral_lintegral_swap hGm.aemeasurable
+  -- on each sphere of the shell the mean is controlled by the mean on the unit sphere
+  have hbound : ∀ t ∈ Ioi (0 : ℝ), ∫⁻ u : Sph d, G u t ∂(surface d) ≤
+      (Ioo (1 - R) (1 + R)).indicator (fun _ ↦ ENNReal.ofReal ((1 + r) ^ d) * (C * N)) t := by
     intro t ht
-    refine hC L hL q hq hqL t (le_of_lt t.property) ?_
-    have := (abs_lt.1 (show |1 - (t : ℝ)| < R from ht)).1
-    linarith
+    have hnorm (u : Sph d) : ‖t • (u : 𝔼 d)‖ = t := by
+      rw [norm_smul, norm_eq_of_mem_sphere u, mul_one, Real.norm_of_nonneg (le_of_lt ht)]
+    by_cases htR : |1 - t| < R
+    · have h1 := abs_lt.1 htR
+      have htI : t ∈ Ioo (1 - R) (1 + R) := ⟨by linarith, by linarith⟩
+      have hmem (u : Sph d) : t • (u : 𝔼 d) ∈ A := by
+        change |1 - ‖t • (u : 𝔼 d)‖| < R
+        rwa [hnorm u]
+      simp only [hG, indicator_of_mem (hmem _), indicator_of_mem htI]
+      rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+      exact mul_le_mul' (ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (le_of_lt ht)
+        (by linarith) d)) (hC L hL q hq hqL t (le_of_lt ht) (by linarith))
+    · have hmem (u : Sph d) : t • (u : 𝔼 d) ∉ A := by
+        change ¬ |1 - ‖t • (u : 𝔼 d)‖| < R
+        rwa [hnorm u]
+      simp [hG, indicator_of_notMem (hmem _)]
   rw [hpolar]
-  refine (setLIntegral_mono' hS hbound).trans ?_
-  rw [setLIntegral_const]
-  refine (mul_le_mul_right hvol _).trans_eq ?_
+  refine (setLIntegral_mono' measurableSet_Ioi hbound).trans
+    ((setLIntegral_le_lintegral _ _).trans ?_)
+  rw [lintegral_indicator_const measurableSet_Ioo, Real.volume_Ioo,
+    show 1 + R - (1 - R) = 2 * R by ring]
   have h1 : ENNReal.ofReal ((1 + r) ^ d) = (1 + (r.toNNReal : ℝ≥0∞)) ^ d := by
     rw [ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_add zero_le_one hr.le,
       ENNReal.ofReal_one]
@@ -950,6 +919,7 @@ theorem exists_lintegral_shell_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) {r : �
       ENNReal.ofReal_ofNat, div_eq_mul_inv, ← mul_assoc]
     rfl
   rw [h1, h2]
+  refine le_of_eq ?_
   push_cast
   ring
 

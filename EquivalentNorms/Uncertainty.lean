@@ -5,13 +5,18 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import EquivalentNorms.Harmonics
 public import EquivalentNorms.PoissonKernel
 public import EquivalentNorms.Sufficiency
-public import EquivalentNorms.Surface
 
 /-!
 # The uncertainty principle (M18): Corollary 1.1
+
+If the harmonic measure of `E ⊆ S^d` is at least `δ` at every point of the sphere of radius
+`1 - 1/L`, then `∫ |f|² dσ ≤ C (∫_E |f|² dσ + ∑_{ℓ > L} ‖P_ℓ f‖²)` for `f ∈ L²(σ)`
+(J. Marzo and J. Ortega-Cerdà, *Equivalent norms for polynomials on the sphere*, Corollary 1.1).
+
+The proof is the argument of Havin and Jöricke: the hypothesis makes `E` relatively dense, and
+Proposition 2.2 with `p = 2` is applied to the projection of `f` on the degrees at most `L`.
 
 ## Implementation notes
 
@@ -55,9 +60,8 @@ private theorem enorm_sq_tail_le (hd : 1 ≤ d) (f : Lp ℂ 2 (surface d)) (L : 
     ‖f - q‖ₑ ^ 2 ≤ T ∧ ‖f‖ₑ ^ 2 ≤ ‖q‖ₑ ^ 2 + T := by
   intro q T
   have hlim := (hasSum_starProjection_harmonicL2 hd f).tendsto_sum_nat
-  have htail : ∀ n, L + 1 ≤ n →
-      ∑ l ∈ Finset.Ico (L + 1) n, ‖(harmonicL2 d l).starProjection f‖ₑ ^ 2 ≤ T := by
-    intro n _
+  have htail : ∀ n, ∑ l ∈ Finset.Ico (L + 1) n, ‖(harmonicL2 d l).starProjection f‖ₑ ^ 2 ≤ T := by
+    intro n
     have hT : T = ∑' l, (Set.Ioi L).indicator
         (fun l ↦ ‖(harmonicL2 d l).starProjection f‖ₑ ^ 2) l :=
       tsum_subtype (Set.Ioi L) fun l ↦ ‖(harmonicL2 d l).starProjection f‖ₑ ^ 2
@@ -71,7 +75,7 @@ private theorem enorm_sq_tail_le (hd : 1 ≤ d) (f : Lp ℂ 2 (surface d)) (L : 
     filter_upwards [Filter.eventually_ge_atTop (L + 1)] with n hn
     simp only [Function.comp_apply, q]
     rw [← Finset.sum_Ico_eq_sub _ hn, enorm_sum_starProjection_sq hd]
-    exact htail n hn
+    exact htail n
   · refine le_of_tendsto (((ENNReal.continuous_pow 2).comp continuous_eNorm).tendsto _ |>.comp
       hlim) ?_
     filter_upwards [Filter.eventually_ge_atTop (L + 1)] with n hn
@@ -79,7 +83,7 @@ private theorem enorm_sq_tail_le (hd : 1 ≤ d) (f : Lp ℂ 2 (surface d)) (L : 
     rw [enorm_sum_starProjection_sq hd, enorm_sum_starProjection_sq hd,
       ← Finset.sum_range_add_sum_Ico _ hn]
     gcongr
-    exact htail n hn
+    exact htail n
 
 /-- The projection of `f` on the degrees at most `L` is represented by an element of `Π_L`. -/
 private theorem exists_mem_polySpace_ae_eq (f : Lp ℂ 2 (surface d)) (L : ℕ) :
@@ -128,8 +132,8 @@ theorem exists_lintegral_le_add_tsum (hd : 1 ≤ d) {r : ℝ} (hr : 0 < r) {ρ :
       rw [h1]
       refine le_trans (pow_le_pow_left eNorm_sub_le 2) ?_
       have h2 := ENNReal.rpow_add_le_mul_rpow_add_rpow ‖f u‖ₑ ‖(f - q) u‖ₑ one_le_two
-      norm_num at h2
-      exact h2
+      simp only [ENNReal.rpow_two] at h2
+      rwa [show (2 : ℝ) - 1 = 1 by norm_num, ENNReal.rpow_one] at h2
     refine le_trans (lintegral_mono_ae (ae_restrict_of_ae hpt)) ?_
     rw [lintegral_const_mul' _ _ ENNReal.ofNat_ne_top, lintegral_add_left hmeas]
     gcongr

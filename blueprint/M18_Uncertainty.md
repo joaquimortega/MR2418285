@@ -31,3 +31,8 @@ theorem corollary1_1 (hd : 1 ≤ d) {δ : ℝ} (hδ : 0 < δ) : ∃ C : ℝ≥0,
 ```
 
 `exists_denseBound_of_le_harmonicMeasure`; `P l = (harmonicL2 d l).starProjection f` by uniqueness (`Submodule.eq_starProjection_of_mem_of_inner_eq_zero` or similar).
+
+## Implementation notes
+* Only `‖g‖² ≤ ∑_{l>L} ‖P_l f‖²` and `‖f‖² ≤ ‖Q‖² + ∑_{l>L} ‖P_l f‖²` are proved
+  (`enorm_sq_tail_le`), by passing to the limit in finite Pythagorean identities.
+* `P l = (harmonicL2 d l).starProjection f` is `Submodule.eq_starProjection_of_mem_orthogonal`.

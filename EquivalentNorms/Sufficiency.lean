@@ -7,9 +7,19 @@ module
 
 public import EquivalentNorms.BlowUp
 public import EquivalentNorms.HarmonicExtension
+public import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # Relatively dense sequences are Logvinenko–Sereda (M12): Proposition 2.2
+
+If `μ` is doubling and `μ(E ∩ B(u, r/L)) ≥ ρ μ(B(u, r/L))` for all `u`, then
+`∫ |Q|^p dμ ≤ C ∫_E |Q|^p dμ` for `Q ∈ Π_L` and `p ≥ 1`, with `C` independent of `L` and `E`
+(J. Marzo and J. Ortega-Cerdà, *Equivalent norms for polynomials on the sphere*, Proposition 2.2).
+
+The proof is the argument of D. H. Luecking. `Q` is multiplied by a polynomial `R` with
+`R^p ∼ μ_L`, and `M = QR` is extended to a harmonic polynomial `h`. Most of `∫ |M|^p dσ` lives on
+the set where `|h|^p` is at least a small multiple of its mean over a ball of `ℝ^{d+1}`; there the
+estimate of `EquivalentNorms.BlowUp` applies, and Tonelli's theorem concludes.
 
 ## Implementation notes
 
@@ -35,49 +45,6 @@ local notation "𝔼" d => EuclideanSpace ℝ (Fin (d + 1))
 over the ball of radius `s` of `ℝ^{d+1}`. -/
 def lueckingSet (p : ℝ) (ε : ℝ≥0) (s : ℝ) (h : (𝔼 d) → ℂ) : Set (Sph d) :=
   {z | ε * ⨍⁻ x in ball (z : 𝔼 d) s, ‖h x‖ₑ ^ p ≤ ‖h z‖ₑ ^ p}
-
-/-- Weighted Tonelli over a measurable relation `S`: the integral of `w x` times the integral of
-`F` over the section of `S` at `x`. -/
-private theorem lintegral_mul_setLIntegral_section {X Y : Type*} [MeasurableSpace X]
-    [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y} [SFinite μ] [SFinite ν]
-    {S : Set (X × Y)} (hS : MeasurableSet S) {w : X → ℝ≥0∞} {F : Y → ℝ≥0∞} (hw : Measurable w)
-    (hF : Measurable F) :
-    ∫⁻ x, w x * ∫⁻ y in Prod.mk x ⁻¹' S, F y ∂ν ∂μ =
-      ∫⁻ y, F y * ∫⁻ x in (fun x ↦ (x, y)) ⁻¹' S, w x ∂μ ∂ν := by
-  set G : X → Y → ℝ≥0∞ := fun x y ↦ S.indicator (fun z ↦ w z.1 * F z.2) (x, y) with hG
-  have hGm : Measurable (Function.uncurry G) :=
-    ((hw.comp measurable_fst).mul (hF.comp measurable_snd)).indicator hS
-  have h1 : ∀ x, w x * ∫⁻ y in Prod.mk x ⁻¹' S, F y ∂ν = ∫⁻ y, G x y ∂ν := by
-    intro x
-    have hx : MeasurableSet (Prod.mk x ⁻¹' S) := measurable_prodMk_left hS
-    rw [← lintegral_const_mul _ hF, ← lintegral_indicator hx]
-    rfl
-  have h2 : ∀ y, F y * ∫⁻ x in (fun x ↦ (x, y)) ⁻¹' S, w x ∂μ = ∫⁻ x, G x y ∂μ := by
-    intro y
-    have hy : MeasurableSet ((fun x ↦ (x, y)) ⁻¹' S) := measurable_prodMk_right hS
-    rw [← lintegral_const_mul _ hw, ← lintegral_indicator hy]
-    refine lintegral_congr fun x ↦ ?_
-    by_cases h : (x, y) ∈ S <;> simp [hG, h, mul_comm]
-  simp only [h1, h2]
-  exact lintegral_lintegral_swap hGm.aemeasurable
-
-/-- The integral over a section of a measurable relation is measurable in the parameter. -/
-private theorem measurable_setLIntegral_section {X Y : Type*} [MeasurableSpace X]
-    [MeasurableSpace Y] {ν : Measure Y} [SFinite ν] {S : Set (X × Y)} (hS : MeasurableSet S)
-    {F : Y → ℝ≥0∞} (hF : Measurable F) :
-    Measurable fun x ↦ ∫⁻ y in Prod.mk x ⁻¹' S, F y ∂ν := by
-  have h : Measurable fun z : X × Y ↦ S.indicator (fun z ↦ F z.2) z :=
-    (hF.comp measurable_snd).indicator hS
-  have h' : Measurable fun x ↦ ∫⁻ y, S.indicator (fun z ↦ F z.2) (x, y) ∂ν :=
-    Measurable.lintegral_prod_right' h
-  have e : (fun x ↦ ∫⁻ y in Prod.mk x ⁻¹' S, F y ∂ν) =
-      fun x ↦ ∫⁻ y, S.indicator (fun z ↦ F z.2) (x, y) ∂ν := by
-    funext x
-    have hx : MeasurableSet (Prod.mk x ⁻¹' S) := measurable_prodMk_left hS
-    rw [← lintegral_indicator hx]
-    rfl
-  rw [e]
-  exact h'
 
 private theorem measurableSet_dist_coe_lt (s : ℝ) :
     MeasurableSet {z : Sph d × (𝔼 d) | dist z.2 (z.1 : 𝔼 d) < s} :=
@@ -105,22 +72,29 @@ private theorem lintegral_surface_setLIntegral_ball_le {K : ℝ≥0}
     {s : ℝ} (hs : 0 < s) {F : (𝔼 d) → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ z : Sph d, (∫⁻ x in ball (z : 𝔼 d) s, F x) ∂(surface d) ≤
       K * ENNReal.ofReal ((2 * s) ^ d) * ∫⁻ x in {x : 𝔼 d | |1 - ‖x‖| < s}, F x := by
-  have h := lintegral_mul_setLIntegral_section (μ := surface d) (ν := volume)
-    (measurableSet_dist_coe_lt (d := d) s) (w := fun _ ↦ 1) measurable_const hF
-  simp only [one_mul, setLIntegral_const] at h
+  have h : ∫⁻ z : Sph d, (∫⁻ x in ball (z : 𝔼 d) s, F x) ∂(surface d) =
+      ∫⁻ x, surface d {z : Sph d | dist x (z : 𝔼 d) < s} * F x := by
+    have h := TauCeti.lintegral_mul_setLIntegral_eq (μ := volume) (κ := surface d)
+      (R := fun (z : Sph d) (x : 𝔼 d) ↦ dist x (z : 𝔼 d) < s) (measurableSet_dist_coe_lt s)
+      hF.aemeasurable (w := fun _ ↦ 1) aemeasurable_const
+    simp only [one_mul] at h
+    refine h.trans (lintegral_congr fun x ↦ ?_)
+    congr 1
+    exact lintegral_indicator_one (isOpen_lt
+      (continuous_const.dist continuous_subtypeVal) continuous_const).measurableSet
   have hshell : MeasurableSet {x : 𝔼 d | |1 - ‖x‖| < s} :=
     (isOpen_lt (continuous_const.sub continuous_norm).abs continuous_const).measurableSet
   refine h.le.trans ?_
   rw [← lintegral_const_mul _ hF, ← lintegral_indicator hshell]
   refine lintegral_mono fun x ↦ ?_
-  change F x * surface d {z : Sph d | dist x (z : 𝔼 d) < s} ≤ _
+  change surface d {z : Sph d | dist x (z : 𝔼 d) < s} * F x ≤ _
   rcases eq_empty_or_nonempty {z : Sph d | dist x (z : 𝔼 d) < s} with he | ⟨z₀, hz₀⟩
   · simp [he]
   have hx : x ∈ {x : 𝔼 d | |1 - ‖x‖| < s} := by
     have h1 := abs_norm_sub_norm_le (z₀ : 𝔼 d) x
     rw [norm_eq_of_mem_sphere z₀, ← dist_eq_norm, dist_comm] at h1
     exact h1.trans_lt hz₀
-  rw [indicator_of_mem hx, mul_comm]
+  rw [indicator_of_mem hx]
   gcongr
   refine (measure_mono fun z hz ↦ ?_).trans (hK z₀ (2 * s) (by positivity))
   change dist (z : 𝔼 d) (z₀ : 𝔼 d) < 2 * s
@@ -136,13 +110,14 @@ private theorem lintegral_inv_measure_ball_mul_swap (μ ν : Measure (Sph d)) [S
     [SFinite ν] (s : ℝ) {f : Sph d → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ z, (μ (ball z s))⁻¹ * ∫⁻ v in ball z s, f v ∂ν ∂(surface d) =
       ∫⁻ v, f v * ∫⁻ z in ball v s, (μ (ball z s))⁻¹ ∂(surface d) ∂ν := by
-  refine (lintegral_mul_setLIntegral_section (μ := surface d) (ν := ν)
-    (measurableSet_dist_lt (d := d) s) (w := fun z ↦ (μ (ball z s))⁻¹)
-    (measurable_measure_ball s).inv hf).trans (lintegral_congr fun v ↦ ?_)
-  have h : (fun z ↦ (z, v)) ⁻¹' {z : Sph d × Sph d | dist z.2 z.1 < s} = ball v s := by
+  refine (TauCeti.lintegral_mul_setLIntegral_eq (μ := ν) (κ := surface d)
+    (R := fun z v : Sph d ↦ dist v z < s) (measurableSet_dist_lt s) hf.aemeasurable
+    (measurable_measure_ball s).inv.aemeasurable).trans (lintegral_congr fun v ↦ ?_)
+  have h : {z : Sph d | dist v z < s} = ball v s := by
     ext z
     simp [dist_comm]
-  rw [h]
+  rw [mul_comm, h, lintegral_indicator measurableSet_ball]
+  rfl
 
 private theorem inv_le_div_of_le_mul {a b c : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞) (h : a ≤ c * b) :
     b⁻¹ ≤ c / a := by
@@ -159,9 +134,7 @@ private theorem exists_lintegral_inv_measure_ball_le (hd : 1 ≤ d) (D : ℝ≥0
   obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt r one_lt_two
   obtain ⟨j, hj⟩ := pow_unbounded_of_one_lt (1 / r) one_lt_two
   refine ⟨D * D ^ j * Dσ ^ k, fun μ _ h hμ L hL v ↦ ?_⟩
-  have hL0 : (0 : ℝ) < L := by exact_mod_cast hL
   set s : ℝ := r / L with hs_def
-  have hs : 0 < s := div_pos hr hL0
   have hD1 : 1 ≤ D := h.one_le hμ
   have hD0 : (D : ℝ≥0∞) ≠ 0 := by
     exact_mod_cast (zero_lt_one.trans_le hD1).ne'
@@ -170,9 +143,8 @@ private theorem exists_lintegral_inv_measure_ball_le (hd : 1 ≤ d) (D : ℝ≥0
   have hpt : ∀ z ∈ ball v s, (μ (ball z s))⁻¹ ≤ D / μ (ball v s) := by
     intro z hz
     refine inv_le_div_of_le_mul hD0 ENNReal.coe_ne_top ?_
-    refine (measure_mono (ball_subset_ball' ?_)).trans (h z s hs)
-    rw [dist_comm]
-    linarith [mem_ball.1 hz]
+    simpa only [pow_one] using h.measure_ball_le_of_dist (x := z) (y := v) (s := s) (t := s) 1
+      (by rw [pow_one, two_mul]; exact add_le_add (mem_ball.1 hz).le le_rfl)
   have hσle : surface d (ball v s) ≤ (Dσ : ℝ≥0∞) ^ k * surface d (ball v (1 / L)) := by
     refine hσ.measure_ball_le v k ?_
     rw [hs_def, mul_one_div]
@@ -198,18 +170,20 @@ private theorem exists_lintegral_inv_measure_ball_le (hd : 1 ≤ d) (D : ℝ≥0
         simp only [div_eq_mul_inv, ENNReal.coe_mul, ENNReal.coe_pow]
         ring
 
-private theorem continuous_evalE' (q : MvPolynomial (Fin (d + 1)) ℂ) : Continuous (evalE q) :=
-  (MvPolynomial.continuous_eval q).comp <| continuous_pi fun i ↦
-    Complex.continuous_ofReal.comp (PiLp.continuous_apply 2 _ i)
-
 /-- **Most of the norm is concentrated on `A`.** -/
-theorem exists_lintegral_compl_lueckingSet_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) {r : ℝ}
-    (hr : 0 < r) : ∃ C : ℝ≥0, ∀ L : ℕ, 1 ≤ L → ∀ q : MvPolynomial (Fin (d + 1)) ℂ,
+theorem exists_lintegral_compl_lueckingSet_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (r : ℝ) :
+    ∃ C : ℝ≥0, ∀ L : ℕ, 1 ≤ L → ∀ q : MvPolynomial (Fin (d + 1)) ℂ,
       q.laplacian = 0 → q.totalDegree ≤ L → ∀ ε : ℝ≥0,
         ∫⁻ u in (lueckingSet p ε (r / L) (evalE q))ᶜ, ‖evalSph d q u‖ₑ ^ p ∂(surface d) ≤
           C * ε * ∫⁻ u, ‖evalSph d q u‖ₑ ^ p ∂(surface d) := by
+  rcases le_or_gt r 0 with hr | hr
+  · refine ⟨0, fun L _ q _ _ ε ↦ ?_⟩
+    have h : (lueckingSet p ε (r / L) (evalE q))ᶜ = ∅ := by
+      have hrL : r / L ≤ 0 := div_nonpos_of_nonpos_of_nonneg hr (Nat.cast_nonneg L)
+      simp [lueckingSet, ball_eq_empty.2 hrL]
+    simp [h]
   obtain ⟨K, hK⟩ := exists_surface_ball_le (d := d) hd
-  obtain ⟨C', hC'⟩ := exists_lintegral_shell_le hd hp hr
+  obtain ⟨C', hC'⟩ := exists_lintegral_shell_le hd hp r
   set vB : ℝ≥0∞ := volume (ball (0 : 𝔼 d) 1)
   have hvB0 : vB ≠ 0 := (measure_ball_pos volume _ one_pos).ne'
   set C : ℝ≥0∞ := K * vB⁻¹ * C' * ENNReal.ofReal (2 ^ d / r) with hC
@@ -222,14 +196,15 @@ theorem exists_lintegral_compl_lueckingSet_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 �
   set s : ℝ := r / L
   have hs : 0 < s := div_pos hr hL0
   set F : (𝔼 d) → ℝ≥0∞ := fun x ↦ ‖evalE q x‖ₑ ^ p
-  have hF : Measurable F := (continuous_evalE' q).measurable.eNorm.pow_const p
+  have hF : Measurable F := (continuous_evalE q).measurable.eNorm.pow_const p
   set c : ℝ≥0∞ := ENNReal.ofReal (s ^ (d + 1)) * vB
   have hvol : ∀ z : 𝔼 d, volume (ball z s) = c := by
     intro z
     rw [Measure.addHaar_ball volume z hs.le, finrank_euclideanSpace_fin]
   set g : Sph d → ℝ≥0∞ := fun z ↦ ε * ((∫⁻ x in ball (z : 𝔼 d) s, F x) * c⁻¹)
   have hm : Measurable fun z : Sph d ↦ ∫⁻ x in ball (z : 𝔼 d) s, F x :=
-    measurable_setLIntegral_section (measurableSet_dist_coe_lt (d := d) s) hF
+    TauCeti.measurable_setLIntegral_of_measurableSet (measurableSet_dist_coe_lt (d := d) s)
+      hF.aemeasurable
   have hgm : Measurable g := (hm.mul_const _).const_mul _
   have hoff : ∀ z ∈ (lueckingSet p ε s (evalE q))ᶜ, ‖evalSph d q z‖ₑ ^ p ≤ g z := by
     intro z hz
@@ -263,6 +238,68 @@ theorem exists_lintegral_compl_lueckingSet_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 �
         rw [hC, ← hconst, hcinv]
         ring
 
+/-- For a suitable `ε > 0`, Luecking's set at radius `2 r / L` carries at least half of the norm of
+a harmonic polynomial of degree at most `2 L`. -/
+private theorem exists_lintegral_le_two_mul_lueckingSet (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (r : ℝ) :
+    ∃ ε : ℝ≥0, 0 < ε ∧ ∀ L : ℕ, 1 ≤ L → ∀ q : MvPolynomial (Fin (d + 1)) ℂ, q.laplacian = 0 →
+      q.totalDegree ≤ 2 * L → ∫⁻ u, ‖evalSph d q u‖ₑ ^ p ∂(surface d) ≤
+        2 * ∫⁻ u in lueckingSet p ε (2 * (r / L)) (evalE q),
+          ‖evalSph d q u‖ₑ ^ p ∂(surface d) := by
+  have hp0 : 0 ≤ p := by linarith
+  obtain ⟨C, hC⟩ := exists_lintegral_compl_lueckingSet_le hd hp (4 * r)
+  refine ⟨(2 * (C + 1))⁻¹, by positivity, fun L hL q hlap hdeg ↦ ?_⟩
+  set ε : ℝ≥0 := (2 * (C + 1))⁻¹ with hε
+  have hfin : ∫⁻ u, ‖evalSph d q u‖ₑ ^ p ∂(surface d) ≠ ∞ := by
+    refine ne_top_of_le_ne_top (b := ∫⁻ _, ‖evalSph d q‖ₑ ^ p ∂(surface d)) ?_
+      (lintegral_mono fun u ↦ ENNReal.rpow_le_rpow ?_ hp0)
+    · rw [lintegral_const]
+      exact ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hp0 eNorm_ne_top)
+        (measure_ne_top _ _)
+    · rw [eNorm_le_iff_norm_le]
+      exact (evalSph d q).norm_coe_le_norm u
+  have hrad : 4 * r / ((2 * L : ℕ) : ℝ) = 2 * (r / L) := by
+    rw [Nat.cast_mul, Nat.cast_ofNat]
+    field_simp
+    ring
+  have hoff := hC (2 * L) (by lia) q hlap hdeg ε
+  rw [hrad] at hoff
+  have hCε : (C : ℝ≥0∞) * ε ≤ 2⁻¹ := by
+    have : C * ε ≤ 2⁻¹ := by
+      rw [hε, mul_inv, mul_left_comm]
+      exact mul_le_of_le_one_right' (by
+        rw [← div_eq_mul_inv]
+        exact div_le_one_of_le₀ le_self_add zero_le)
+    rw [← ENNReal.coe_ofNat, ← ENNReal.coe_inv two_ne_zero, ← ENNReal.coe_mul]
+    exact_mod_cast this
+  refine le_two_mul_of_le_add_inv_two_mul hfin ?_
+  set A : Set (Sph d) := lueckingSet p ε (2 * (r / L)) (evalE q)
+  have hu := lintegral_union_le (μ := surface d) (fun u ↦ ‖evalSph d q u‖ₑ ^ p) A Aᶜ
+  rw [union_compl_self, setLIntegral_univ] at hu
+  exact hu.trans (add_le_add le_rfl (hoff.trans (mul_le_mul' hCε le_rfl)))
+
+/-- If at every point `z` of `A` the value `F z` is controlled by the mean of `F` against `ν` over
+`B(z, s)` with respect to `μ`, then `∫_A F dσ` is controlled by an integral against `ν`. -/
+private theorem setLIntegral_le_of_measure_ball_mul_le {μ ν : Measure (Sph d)} [IsFiniteMeasure μ]
+    [SFinite ν] {s : ℝ} {C : ℝ≥0} {F : Sph d → ℝ≥0∞} (hF : Measurable F) {A : Set (Sph d)}
+    (hpos : ∀ z : Sph d, μ (ball z s) ≠ 0)
+    (h : ∀ z ∈ A, μ (ball z s) * F z ≤ C * ∫⁻ v in ball z s, F v ∂ν) :
+    ∫⁻ u in A, F u ∂(surface d) ≤
+      C * ∫⁻ v, F v * ∫⁻ z in ball v s, (μ (ball z s))⁻¹ ∂(surface d) ∂ν := by
+  set G : Sph d → ℝ≥0∞ := fun z ↦ (μ (ball z s))⁻¹ * ∫⁻ v in ball z s, F v ∂ν with hG
+  have hGm : Measurable G :=
+    (measurable_measure_ball s).inv.mul (TauCeti.measurable_setLIntegral_of_measurableSet
+      (measurableSet_dist_lt (d := d) s) hF.aemeasurable)
+  have hpt : ∀ z ∈ A, F z ≤ C * G z := by
+    intro z hz
+    calc F z = (μ (ball z s))⁻¹ * (μ (ball z s) * F z) :=
+          (ENNReal.inv_mul_cancel_left' (fun h0 ↦ absurd h0 (hpos z))
+            (fun ht ↦ absurd ht (measure_ne_top _ _))).symm
+      _ ≤ (μ (ball z s))⁻¹ * (C * ∫⁻ v in ball z s, F v ∂ν) := mul_le_mul' le_rfl (h z hz)
+      _ = C * G z := mul_left_comm _ _ _
+  refine (setLIntegral_mono (hGm.const_mul _) hpt).trans
+    ((setLIntegral_le_lintegral _ _).trans_eq ?_)
+  rw [lintegral_const_mul _ hGm, hG, lintegral_inv_measure_ball_mul_swap μ ν s hF]
+
 /-- **Proposition 2.2** for one set and one degree, in chordal balls. -/
 theorem exists_lsBound_of_dense_ball (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (D : ℝ≥0) {r : ℝ}
     (hr : 0 < r) {ρ : ℝ≥0} (hρ : 0 < ρ) : ∃ C : ℝ≥0, ∀ (μ : Measure (Sph d)) [IsFiniteMeasure μ],
@@ -271,9 +308,7 @@ theorem exists_lsBound_of_dense_ball (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (D 
   have hp0 : 0 < p := by linarith
   obtain ⟨C₁, h₁⟩ := exists_lintegral_regDensity_equiv hd hp0 D
   obtain ⟨C₂, h₂⟩ := exists_polynomial_equiv_regDensity hd hp0 D
-  obtain ⟨C₃, h₃⟩ := exists_lintegral_compl_lueckingSet_le hd hp (r := 4 * r) (by positivity)
-  set ε : ℝ≥0 := (2 * (C₃ + 1))⁻¹ with hε_def
-  have hε : 0 < ε := by positivity
+  obtain ⟨ε, hε, h₃⟩ := exists_lintegral_le_two_mul_lueckingSet hd hp r
   obtain ⟨C₄, h₄⟩ := exists_key_estimate hd hp D (r := r) hρ hε
   obtain ⟨K, hK⟩ := exists_lintegral_inv_measure_ball_le hd D hr
   refine ⟨C₁ * C₂ * 2 * C₄ * C₂ * K, fun μ _ h L hL E hE Q hQ ↦ ?_⟩
@@ -285,7 +320,7 @@ theorem exists_lsBound_of_dense_ball (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (D 
     rw [two_mul]
     exact mul_mem_polySpace hQ hR
   obtain ⟨q, hdeg, hlap, hqM⟩ := exists_harmonic_extension hM
-  set s : ℝ := r / L with hs_def
+  set s : ℝ := r / L
   have hs : 0 < s := div_pos hr hL0
   have hsr : s ≤ r := div_le_self hr.le (by exact_mod_cast hL)
   set F : Sph d → ℝ≥0∞ := fun u ↦ ‖(Q * R) u‖ₑ ^ p with hF_def
@@ -307,73 +342,19 @@ theorem exists_lsBound_of_dense_ball (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (D 
     exact (hR' u).2.2.1
   -- step 2: keep only Luecking's set
   set A : Set (Sph d) := lueckingSet p ε (2 * s) (evalE q)
-  have hfin : ∫⁻ u, F u ∂(surface d) ≠ ∞ := by
-    refine ne_top_of_le_ne_top (b := ∫⁻ _, ‖Q * R‖ₑ ^ p ∂(surface d)) ?_
-      (lintegral_mono fun u ↦ ?_)
-    · rw [lintegral_const]
-      exact ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hp0.le eNorm_ne_top)
-        (measure_ne_top _ _)
-    · refine ENNReal.rpow_le_rpow ?_ hp0.le
-      rw [eNorm_le_iff_norm_le]
-      exact (Q * R).norm_coe_le_norm u
   have step2 : ∫⁻ u, F u ∂(surface d) ≤ 2 * ∫⁻ u in A, F u ∂(surface d) := by
-    have hrad : 4 * r / ((2 * L : ℕ) : ℝ) = 2 * s := by
-      rw [hs_def, Nat.cast_mul, Nat.cast_ofNat]
-      field_simp
-      ring
-    have hoff := h₃ (2 * L) (by lia) q hlap hdeg ε
-    rw [hrad, hqM] at hoff
-    have hhalf : (C₃ : ℝ≥0∞) * ε ≤ 2⁻¹ := by
-      have : C₃ * ε ≤ 2⁻¹ := by
-        rw [hε_def, mul_inv, mul_left_comm]
-        exact mul_le_of_le_one_right' (by
-          rw [← div_eq_mul_inv]
-          exact div_le_one_of_le₀ le_self_add zero_le)
-      rw [← ENNReal.coe_ofNat, ← ENNReal.coe_inv two_ne_zero, ← ENNReal.coe_mul]
-      exact_mod_cast this
-    set I := ∫⁻ u, F u ∂(surface d)
-    set J := ∫⁻ u in A, F u ∂(surface d)
-    have hsplit : I ≤ J + I / 2 := by
-      have hu : I ≤ J + ∫⁻ u in Aᶜ, F u ∂(surface d) := by
-        have := lintegral_union_le (μ := surface d) F A Aᶜ
-        rwa [union_compl_self, setLIntegral_univ] at this
-      refine hu.trans (add_le_add le_rfl (hoff.trans ?_))
-      rw [ENNReal.div_eq_inv_mul]
-      exact mul_le_mul' hhalf le_rfl
-    have hhalfI : I / 2 ≤ J := by
-      refine (ENNReal.add_le_add_iff_right (a := I / 2)
-        (ENNReal.div_ne_top hfin two_ne_zero)).1 ?_
-      rwa [ENNReal.add_halves]
-    calc I = I / 2 + I / 2 := (ENNReal.add_halves I).symm
-      _ ≤ J + J := add_le_add hhalfI hhalfI
-      _ = 2 * J := (two_mul J).symm
+    have h := h₃ L hL q hlap hdeg
+    rwa [hqM] at h
   -- steps 3 and 4: the key estimate on Luecking's set, then Tonelli
-  set G : Sph d → ℝ≥0∞ := fun z ↦
-    (μ (ball z s))⁻¹ * ∫⁻ v in ball z s, F v ∂(μ.restrict E) with hG
-  have hGm : Measurable G :=
-    (measurable_measure_ball s).inv.mul
-      (measurable_setLIntegral_section (measurableSet_dist_lt (d := d) s) hF)
-  have hpt : ∀ z ∈ A, F z ≤ C₄ * G z := by
-    intro z hz
-    have hkey := h₄ μ h s hs hsr E z (hE z) (evalE q) (harmonicOnNhd_evalE hlap _) hz
-    simp only [hval] at hkey
-    rw [inter_comm, ← Measure.restrict_restrict measurableSet_ball] at hkey
-    have hB0 : μ (ball z s) ≠ 0 := (h.measure_ball_pos hμ z hs).ne'
-    calc F z = (μ (ball z s))⁻¹ * (μ (ball z s) * F z) :=
-          (ENNReal.inv_mul_cancel_left' (fun h0 ↦ absurd h0 hB0)
-            (fun ht ↦ absurd ht (measure_ne_top _ _))).symm
-      _ ≤ (μ (ball z s))⁻¹ * (C₄ * ∫⁻ v in ball z s, F v ∂(μ.restrict E)) := by
-          rw [mul_comm (μ (ball z s)) (F z)]
-          exact mul_le_mul' le_rfl hkey
-      _ = C₄ * G z := mul_left_comm _ _ _
   have step3 : ∫⁻ u in A, F u ∂(surface d) ≤
       C₄ * (C₂ * K * ∫⁻ u in E, ‖Q u‖ₑ ^ p ∂μ) := by
-    refine (setLIntegral_mono (hGm.const_mul _) hpt).trans
-      ((setLIntegral_le_lintegral _ _).trans ?_)
-    rw [lintegral_const_mul _ hGm]
-    gcongr
-    rw [hG, lintegral_inv_measure_ball_mul_swap μ (μ.restrict E) s hF,
-      ← lintegral_const_mul' _ _ (ENNReal.mul_ne_top ENNReal.coe_ne_top ENNReal.coe_ne_top)]
+    refine (setLIntegral_le_of_measure_ball_mul_le (ν := μ.restrict E) (C := C₄) hF
+      (fun z ↦ (h.measure_ball_pos hμ z hs).ne') fun z hz ↦ ?_).trans (mul_le_mul' le_rfl ?_)
+    · have hkey := h₄ μ h s hs hsr E z (hE z) (evalE q) (harmonicOnNhd_evalE hlap _) hz
+      simp only [hval] at hkey
+      rw [inter_comm, ← Measure.restrict_restrict measurableSet_ball] at hkey
+      rwa [mul_comm]
+    rw [← lintegral_const_mul' _ _ (ENNReal.mul_ne_top ENNReal.coe_ne_top ENNReal.coe_ne_top)]
     refine lintegral_mono fun v ↦ ?_
     calc F v * ∫⁻ z in ball v s, (μ (ball z s))⁻¹ ∂(surface d)
         ≤ (‖Q v‖ₑ ^ p * (C₂ * regDensity μ L v)) * (K * (regDensity μ L v)⁻¹) := by

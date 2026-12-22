@@ -76,7 +76,7 @@ Cut the proof into private lemmas:
 ### `exists_lintegral_shell_le`
 ```lean
 /-- **Corollary 4.3 of Marzo**: the `L^p` norm on a shell of width `r/L` around the sphere. -/
-theorem exists_lintegral_shell_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) {r : ℝ} (hr : 0 < r) :
+theorem exists_lintegral_shell_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (r : ℝ) :
     ∃ C : ℝ≥0, ∀ L : ℕ, 1 ≤ L → ∀ q : MvPolynomial (Fin (d + 1)) ℂ, q.laplacian = 0 →
       q.totalDegree ≤ L → ∫⁻ x in {x : 𝔼 d | |1 - ‖x‖| < r / L}, ‖evalE q x‖ₑ ^ p ≤
         C * (L : ℝ≥0∞)⁻¹ * ∫⁻ u, ‖evalSph d q u‖ₑ ^ p ∂(surface d)
@@ -95,3 +95,11 @@ Polar coordinates: `Measure.measurePreserving_homeomorphUnitSphereProd` or `inte
 * (e): `b ≤ 1` and `p ≥ 1` give `b^{2p} ≤ b`, so `b` is chosen without taking roots;
   the constant is `C₁ = 2·3^p(2^p+1)`.
 * `homogeneousComponent_pderiv` is copied from Tau Ceti as a private lemma.
+* `exists_lintegral_shell_le` holds for every real `r` (the shell is empty if `r ≤ 0`); polar
+  coordinates are `TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi`.
+* The polynomial representing `H(τ)` on the sphere is the private `expCombine`.
+* The absorption at the end of (e) is the public lemma `le_two_mul_of_le_add_inv_two_mul`, also used
+  in M12. `continuous_evalE` is public, also for M12.
+* Smoothness and the derivative of `evalE q` are Tau Ceti's
+  `MvPolynomial.contDiff_eval_euclidean_algebraMap` and `MvPolynomial.hasFDerivAt_eval`; its
+  Laplacian lemma is for real coefficients only, so `laplacian_evalE` is proved here.
