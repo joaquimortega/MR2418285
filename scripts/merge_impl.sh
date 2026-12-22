@@ -21,7 +21,7 @@ grep -v "declaration uses .sorry." "$log" | grep -iE "warning|error" | head -5 |
 tail -1 "$log"
 grep -q "^Build completed successfully" "$log" || { echo "BUILD FAILED after the merge, log: $log"; exit 1; }
 rm -f "$log"
-if git rev-parse -q --verify proved >/dev/null; then python3 scripts/check_statements.py proved . | tail -1; fi
+if git rev-parse -q --verify proved >/dev/null; then python3 scripts/check_statements.py proved . | grep -vE '^  (old|new):' || true; fi
 python3 scripts/check_binders.py EquivalentNorms | tail -1
 git worktree remove --force ../wt-MR2418285/$t && git branch -D $prefix/$t >/dev/null
 echo "remaining sorries: $(grep -rw --include=*.lean -c sorry EquivalentNorms | awk -F: '{s+=$2} END {print s}')"
