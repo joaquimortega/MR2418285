@@ -37,7 +37,7 @@ theorem exists_lsBound_of_dense_ball (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (D 
 1. `∫|Q|^p dμ ≤ C∫|Q|^pμ_L dσ ≤ C∫|M|^p dσ` (`exists_lintegral_regDensity_equiv`).
 2. The previous lemma with `L' = 2L` and `r' = 4r`: the averaging radius is `4r/(2L) = 2r/L`. Take `ε` with `Cε ≤ 1/2`; as `∫|M|^p dσ < ∞`, `∫|M|^p dσ ≤ 2∫_A|M|^p dσ`, `A = lueckingSet p ε (2r/L) h`.
 3. For `z ∈ A`, `exists_key_estimate` with `s = r/L ≤ r`: `|M(z)|^p μ(B(z,s)) ≤ C∫_{E∩B(z,s)}|M|^p dμ`.
-4. Divide by `μ(B(z,s)) ∈ (0,∞)`, integrate in `dσ(z)`, Tonelli: `∫_A|M|^p dσ ≤ C∫_E|M(v)|^p [∫_{B(v,s)}dσ(z)/μ(B(z,s))] dμ(v)`. For `z ∈ B(v,s)`, `μ(B(v,s)) ≤ Dμ(B(z,s))`, so the bracket is `≤ Dσ(B(v,s))/μ(B(v,s)) ≤ C_r σ(B(v,1/L))/μ(B(v,1/L)) = C_r μ_L(v)⁻¹` (doubling of `μ` and size of the balls, `r` fixed). And `|M(v)|^p = |Q(v)|^pR(v)^p ≤ C|Q(v)|^pμ_L(v)`. So `∫_A|M|^p dσ ≤ C∫_E|Q|^p dμ`.
+4. Divide by `μ(B(z,s)) ∈ (0,∞)`, integrate in `dσ(z)`, Tonelli: `∫_A|M|^p dσ ≤ C∫_E|M(v)|^p [∫_{B(v,s)}dσ(z)/μ(B(z,s))] dμ(v)`. (`MDoubling.lintegral_indicator_div_measure_ball_le` is the same computation.) For `z ∈ B(v,s)`, `μ(B(v,s)) ≤ Dμ(B(z,s))`, so the bracket is `≤ Dσ(B(v,s))/μ(B(v,s)) ≤ C_r σ(B(v,1/L))/μ(B(v,1/L)) = C_r μ_L(v)⁻¹` (doubling of `μ` and size of the balls, `r` fixed). And `|M(v)|^p = |Q(v)|^pR(v)^p ≤ C|Q(v)|^pμ_L(v)`. So `∫_A|M|^p dσ ≤ C∫_E|Q|^p dμ`.
 
 ### `proposition2_2`
 ```lean

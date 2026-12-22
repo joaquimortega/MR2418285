@@ -10,9 +10,9 @@ theorem exists_surface_ball_bounds (hd : 1 ≤ d) : ∃ c C : ℝ≥0, 0 < c ∧
       surface d (ball u δ) ≤ C * ENNReal.ofReal (δ ^ d)
 ```
 
-`toSphere_apply'`: `σ(A) = (d+1) vol((0,1)·A)`. A linear isometry `T` with `Te₀ = u` preserves `vol` and maps `(0,1)·B(e₀,δ)` to `(0,1)·B(u,δ)`: let `u = e₀`. (Do not use `toSphereBallBound…`: it only gives `δ^{d+1}`.)
+`toSphere_apply'`: `σ(A) = (d+1) vol((0,1)·A)`. A linear isometry `T` with `Te₀ = u` preserves `vol` and maps `(0,1)·B(e₀,δ)` to `(0,1)·B(u,δ)`: let `u = e₀` (`T` a reflection: `Submodule.reflection_sub`). (Do not use `toSphereBallBound…`: it only gives `δ^{d+1}`.)
 Upper bound: if `x = tv`, `‖v-e₀‖ < δ`, then `|x_i| < δ` for `i ≥ 1` and `|x_0| < 1`: a box of volume `2(2δ)^d`.
-Lower bound: let `1/4 < x_0 < 1/2`, `|x_i| < δ/(16 d)` for `i ≥ 1`. Let `w = x - x_0e₀`, `‖w‖ ≤ δ/16`. `‖x‖ < 1`, and `v = x/‖x‖` has `‖v - e₀‖ ≤ 2‖x/x_0 - e₀‖ = 2‖w‖/x_0 ≤ δ/2 < δ`. The box has volume `¼(δ/(8d))^d`. (`EuclideanSpace.volume_preserving_measurableEquiv`, `Real.volume_pi_Ioo`.)
+Lower bound: let `1/4 < x_0 < 1/2`, `|x_i| < δ/(16 d)` for `i ≥ 1`. Let `w = x - x_0e₀`, `‖w‖ ≤ δ/16`. `‖x‖ < 1`, and `v = x/‖x‖` has `‖v - e₀‖ ≤ 2‖x/x_0 - e₀‖ = 2‖w‖/x_0 ≤ δ/2 < δ`. The box has volume `¼(δ/(8d))^d`. (`EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp` or `PiLp.volume_preserving_ofLp`, `Real.volume_pi_Ioo`.)
 
 ### `surface_ne_zero`
 ```lean

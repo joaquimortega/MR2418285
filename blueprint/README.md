@@ -29,5 +29,5 @@ Proofs follow the paper; the changes and their reasons are in `NOTEBOOK.md`.
 | M21 | WeightedUniform | Corollary 3.3 | §3 |
 | M22 | Main | Theorem 1.5, theorem of the introduction | §1 |
 
-Import order: Defs → Doubling → Geodesic → (Growth) ; TrigPoly, Geodesic → SpherePoly → Surface → {Slicing, PoissonKernel, Harmonics}; Jacobi, SpherePoly → Peak → {Necessity, Regularization};
+Import order: Defs → Doubling → Geodesic → (Growth) ; TrigPoly, Geodesic → SpherePoly → Surface → {Slicing, PoissonKernel, Harmonics}; Jacobi, SpherePoly → Peak → {Necessity, Regularization}; Surface → Regularization;
 Harmonics, Regularization → HarmonicExtension; Geodesic → ZeroSet → BlowUp; BlowUp, HarmonicExtension → Sufficiency → Uncertainty; Slicing → Uniform; Iteration, Slicing → Weights; {Regularization, Uniform, Weights} → WeightedUniform → Main.

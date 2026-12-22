@@ -14,16 +14,16 @@ def MDoubling (D : ℝ≥0) (μ : Measure X) : Prop :=
 ### `MDoubling.measure_ball_le`
 ```lean
 /-- Iterated doubling. -/
-theorem MDoubling.measure_ball_le (h : MDoubling D μ) (x : X) {s t : ℝ} (ht : 0 < t) (k : ℕ)
+theorem MDoubling.measure_ball_le (h : MDoubling D μ) (x : X) {s t : ℝ} (k : ℕ)
     (hst : s ≤ 2 ^ k * t) : μ (ball x s) ≤ (D : ℝ≥0∞) ^ k * μ (ball x t)
 ```
 
-`AnalysisToolkit.measure_ball_le_pow` with `R` large asks for the inequality for all `r ≤ R`, also `r ≤ 0`, where the balls are empty. Or induction on `k`.
+`AnalysisToolkit.measure_ball_le_pow` with `R = max s 1`; it asks for the inequality for all `r ≤ R`, also `r ≤ 0`, where the balls are empty.
 
 ### `MDoubling.measure_ball_le_of_dist`
 ```lean
 /-- Iterated doubling for balls with different centres. -/
-theorem MDoubling.measure_ball_le_of_dist (h : MDoubling D μ) {x y : X} {s t : ℝ} (ht : 0 < t)
+theorem MDoubling.measure_ball_le_of_dist (h : MDoubling D μ) {x y : X} {s t : ℝ}
     (k : ℕ) (hst : dist x y + s ≤ 2 ^ k * t) :
     μ (ball y s) ≤ (D : ℝ≥0∞) ^ k * μ (ball x t)
 ```
@@ -49,7 +49,7 @@ If `μ(ball x r) = 0`, then `μ(ball x (2^k r)) = 0` for all `k`; the union is `
 ### `MDoubling.one_le`
 ```lean
 /-- The doubling constant of a nonzero finite measure is at least `1`. -/
-theorem MDoubling.one_le [Nonempty X] [IsFiniteMeasure μ] (h : MDoubling D μ) (hμ : μ ≠ 0) :
+theorem MDoubling.one_le [IsFiniteMeasure μ] (h : MDoubling D μ) (hμ : μ ≠ 0) :
     1 ≤ D
 ```
 

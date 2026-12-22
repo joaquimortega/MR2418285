@@ -23,12 +23,12 @@ theorem natDegree_jacobiPoly_le (d n : ℕ) : (jacobiPoly d n).natDegree ≤ n
 ### `exists_eval_one_jacobiPoly_bounds`
 ```lean
 /-- Size at `1`: `P_n(1) ∼ n^{d/2}`. -/
-theorem exists_eval_one_jacobiPoly_bounds (hd : 1 ≤ d) : ∃ c C : ℝ, 0 < c ∧ ∀ n : ℕ, 1 ≤ n →
+theorem exists_eval_one_jacobiPoly_bounds (d : ℕ) : ∃ c C : ℝ, 0 < c ∧ ∀ n : ℕ, 1 ≤ n →
     c * (n : ℝ) ^ ((d : ℝ) / 2) ≤ (jacobiPoly d n).eval 1 ∧
       (jacobiPoly d n).eval 1 ≤ C * (n : ℝ) ^ ((d : ℝ) / 2)
 ```
 
-`eval_one_jacobi`: `P(1) = (α+1)(α+2)…(α+n)/n! = ∏_{k=1}^n (1 + α/k)`. Bounds: `a_n = P_n(1) n^{-α}` is bounded above and below by positive constants. Elementary: `x - x²/2 ≤ log(1+x) ≤ x` for `x ≥ 0`, so `log P_n(1) = α H_n + O(∑ α²/k²)`, and `log n ≤ H_n ≤ 1 + log n` (Mathlib: `log_add_one_le_harmonic`, `harmonic_le_one_add_log`). Alternative: `Real.Gamma` and Mathlib's `Real.GammaSeq` limit gives convergence of `a_n` to `1/Γ(α+1) > 0`, and a convergent positive sequence with positive limit is bounded above and below.
+`eval_one_jacobi`: `P(1) = (α+1)(α+2)…(α+n)/n! = ∏_{k=1}^n (1 + α/k)`. Bounds: `a_n = P_n(1) n^{-α}` is bounded above and below by positive constants. Elementary: `x - x²/2 ≤ log(1+x) ≤ x` for `x ≥ 0`, (the lower bound from `Real.le_log_one_add_of_nonneg`: `2x/(x+2) ≤ log(1+x)`), so `log P_n(1) = α H_n + O(∑ α²/k²)`, and `log n ≤ H_n ≤ 1 + log n` (Mathlib: `log_add_one_le_harmonic`, `harmonic_le_one_add_log`). Alternative: `Real.Gamma` and Mathlib's `Real.GammaSeq` limit gives convergence of `a_n` to `1/Γ(α+1) > 0`, and a convergent positive sequence with positive limit is bounded above and below.
 
 ### `exists_abs_eval_neg_one_jacobiPoly_le`
 ```lean
@@ -68,8 +68,10 @@ theorem exists_abs_eval_cos_jacobiPoly_le (hd : 1 ≤ d) : ∃ c C : ℝ, 0 < c 
 
 Szegő, Theorem 7.32.2 and §7.31 (Sonin). Let `N = n + d/2` and `u(θ) = sin(θ/2)^{α+1/2} cos(θ/2)^{β+1/2} P(cos θ)`, `α+1/2 = (d+1)/2`, `β+1/2 = (d-1)/2`. Then `u'' + φu = 0` on `(0,π)`,
 `φ(θ) = N² + (1/4-α²)/(4 sin²(θ/2)) + (1/4-β²)/(4 cos²(θ/2))`.
-(Verify by differentiating twice; with `v = P(cos θ)`, the equation of `P` becomes `v'' + ((α+1/2)cot(θ/2) - (β+1/2)tan(θ/2)) v' + n(n+d) v = 0`.)
-**Case `d = 1`** (`α = 1/2`, `β = -1/2`): `φ = N²` is constant, so `E = u² + u'²/N²` is constant on `(0,π)`, and only the left end `θ₁` of step 3 is needed; it gives `|u| = sin(θ/2)|P(cos θ)| ≤ C n^{-1/2}` on all of `(0,π)`. **Case `d ≥ 2`**: steps 1–3.
+Derivation: let `A = α+½`, `B = β+½`, `g = sin(θ/2)^A cos(θ/2)^B`, `w = g'/g = ½(A cot(θ/2) - B tan(θ/2))`. The equation of `v` is `v'' + 2w v' + n(n+d)v = 0`, so `u = gv` has `u'' = g(v'' + 2w v' + (w' + w²)v) = -(n(n+d) - w' - w²)u`. With `w' = -¼(A/sin² + B/cos²)`, `w² = ¼(A²/sin² + B²/cos² - (A+B)²)`, `A + B = d`, `A-A² = ¼-α²`, `B-B² = ¼-β²`, this is `φ`. ( with `v = P(cos θ)`, the equation of `P` becomes `v'' + ((α+1/2)cot(θ/2) - (β+1/2)tan(θ/2)) v' + n(n+d) v = 0`.)
+**Case `d = 1`** (`α = 1/2`, `β = -1/2`): `φ = N²` is constant, step 1 is not needed, and `E = u² + u'²/N²` is constant on `(0,π)`. Evaluate it at `θ₁ = 1/n ∈ (0,π)`: `|u(θ₁)| = sin(θ₁/2)|P| ≤ P(1)/(2n)`, and `u' = ½cos(θ/2)P + sin(θ/2)v'` gives `|u'(θ₁)| ≤ ½P(1) + (n+1)P(1)/(2n) ≤ (3/2)P(1)`. As `P(1) ≤ C n^{1/2}`, `E ≤ C/n`. State it as a private lemma, used again in the last theorem:
+`private theorem exists_abs_eval_cos_jacobiPoly_one_mul_sin_le : ∃ C : ℝ, ∀ n : ℕ, 1 ≤ n → ∀ θ ∈ Ioo 0 Real.pi, |(jacobiPoly 1 n).eval (Real.cos θ)| * Real.sin (θ / 2) ≤ C * (n : ℝ) ^ (-(1 / 2) : ℝ)`.
+**Case `d ≥ 2`**: steps 1–3.
 1. Choice of `c`: `sin(θ/2) ≥ θ/π` on `[0,π]` and `cos(θ/2) = sin((π-θ)/2) ≥ (π-θ)/π`. If `θ, π-θ ≥ c/n` with `c² ≥ π²(α²+β²+1)`, then `N²/2 ≤ φ ≤ 2N²`. (If `2c/n > π` there is no `θ`; `c` depends only on `d`.)
 2. `E(θ) = u² + u'²/φ`. `E' = 2uu' + 2u'u''/φ - φ'u'²/φ² = -φ'u'²/φ²`. And `φ' = ((α²-1/4)/4) cos(θ/2)/sin³(θ/2) - ((β²-1/4)/4) sin(θ/2)/cos³(θ/2)`. As `α ≥ 1/2`, the first coefficient is `≥ 0`. If `β² ≤ 1/4`, `φ' ≥ 0`. Otherwise `φ'(θ) ≥ 0 ↔ tan⁴(θ/2) ≤ (α²-1/4)/(β²-1/4)`, so there is `θ₀` with `φ' ≥ 0` before and `φ' ≤ 0` after. In all cases `E` decreases and then increases on `I = [c/n, π-c/n]`, so `u² ≤ E ≤ max(E(c/n), E(π-c/n))`.
 3. `E` at the ends is `≤ C/n`. At `θ₁ = c/n`: `sin(θ₁/2) ≤ c/(2n)`, so `|u| ≤ (c/2n)^{α+1/2} P(1) ≤ C n^{-α-1/2} n^α = C n^{-1/2}`. `u' = [½(α+1/2)cot(θ/2) - ½(β+1/2)tan(θ/2)]u + sin(θ/2)^{α+1/2}cos(θ/2)^{β+1/2} v'`; the bracket is at most `C n` in absolute value on `I`, and `|v'| ≤ (n+d)P(1)`. So `|u'| ≤ C n^{1/2}`, `u'²/φ ≤ C/n`. At `θ₂ = π - c/n`: the same with `cos(θ₂/2) ≤ c/(2n)`, `|P| ≤ |P(-1)| ≤ C n^β` and `|v'| ≤ (n+d)|P(-1)|`, valid if `cos θ₂ ≤ -1/d`. If `cos θ₂ > -1/d` then `n` is bounded by a constant that depends on `d` (as `c/n` is bounded below), and the bound `|P| ≤ P(1) ≤ C` is enough for the statement for these `n`: `n^{-1/2} sin^{-…} cos^{-…} ≥ n^{-1/2}`.

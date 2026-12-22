@@ -28,11 +28,11 @@ def MDoubling (D : ℝ≥0) (μ : Measure X) : Prop :=
   ∀ (x : X) (r : ℝ), 0 < r → μ (ball x (2 * r)) ≤ D * μ (ball x r)
 
 /-- Iterated doubling. -/
-theorem MDoubling.measure_ball_le (h : MDoubling D μ) (x : X) {s t : ℝ} (ht : 0 < t) (k : ℕ)
+theorem MDoubling.measure_ball_le (h : MDoubling D μ) (x : X) {s t : ℝ} (k : ℕ)
     (hst : s ≤ 2 ^ k * t) : μ (ball x s) ≤ (D : ℝ≥0∞) ^ k * μ (ball x t) := by sorry
 
 /-- Iterated doubling for balls with different centres. -/
-theorem MDoubling.measure_ball_le_of_dist (h : MDoubling D μ) {x y : X} {s t : ℝ} (ht : 0 < t)
+theorem MDoubling.measure_ball_le_of_dist (h : MDoubling D μ) {x y : X} {s t : ℝ}
     (k : ℕ) (hst : dist x y + s ≤ 2 ^ k * t) :
     μ (ball y s) ≤ (D : ℝ≥0∞) ^ k * μ (ball x t) := by sorry
 
@@ -44,7 +44,7 @@ theorem MDoubling.measure_ball_pos (h : MDoubling D μ) (hμ : μ ≠ 0) (x : X)
     0 < μ (ball x r) := by sorry
 
 /-- The doubling constant of a nonzero finite measure is at least `1`. -/
-theorem MDoubling.one_le [Nonempty X] [IsFiniteMeasure μ] (h : MDoubling D μ) (hμ : μ ≠ 0) :
+theorem MDoubling.one_le [IsFiniteMeasure μ] (h : MDoubling D μ) (hμ : μ ≠ 0) :
     1 ≤ D := by sorry
 
 /-- The measure of a ball depends on its centre in a measurable way. -/

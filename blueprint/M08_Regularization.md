@@ -47,7 +47,7 @@ theorem exists_lintegral_regDensity_equiv (hd : 1 ≤ d) {p : ℝ} (hp : 0 < p) 
         ∫⁻ u, ‖Q u‖ₑ ^ p * regDensity μ L u ∂(surface d) ≤ C * ∫⁻ u, ‖Q u‖ₑ ^ p ∂μ
 ```
 
-Two applications of the previous theorem with `|Q(u)| ≤ ‖QJ_u‖`, and Tonelli.
+`u ↦ ‖QJ_u‖` need not be measurable: insert the pointwise bound first and integrate only the right side. Two applications of the previous theorem with `|Q(u)| ≤ ‖QJ_u‖`, and Tonelli.
 (a) `≤`: for `σ` (doubling, `M13a`): `|Q(u)|^p σ(B(u,1/L)) ≤ A∫|Q(v)|^p(1+L dist u v)^{-m}dσ(v)`. Integrate in `dμ(u)/σ(B(u,1/L))`: `∫|Q|^p dμ ≤ A ∫|Q(v)|^p [∫ (1+L dist)^{-m} σ(B(u,1/L))⁻¹ dμ(u)] dσ(v)`; the bracket is `≤ C σ(B(v,1/L))⁻¹ (1+2D) μ(B(v,1/L)) = C' μ_L(v)` (size of the balls, and `lintegral_one_add_dist_div_rpow_le` with `2D ≤ 2^m`).
 (b) `≥`: for `μ`: `|Q(u)|^p μ(B(u,1/L)) ≤ A∫|Q(v)|^p(1+L dist)^{-m}dμ(v)`. Divide by `σ(B(u,1/L))` and integrate in `dσ(u)`: the bracket is `∫(1+L dist)^{-m}σ(B(u,1/L))⁻¹dσ(u) ≤ C`.
 Measurability in `u` of `μ(B(u,1/L))`: `measurable_measure_ball`. Tonelli: `lintegral_lintegral_swap`.
@@ -75,4 +75,4 @@ theorem exists_lintegral_angDeriv_le (hd : 1 ≤ d) {p : ℝ} (hp : 0 < p) : ∃
         C * (L : ℝ≥0∞) ^ p * ∫⁻ u, ‖evalSph d q u‖ₑ ^ p ∂(surface d)
 ```
 
-Pointwise at `u`, with `J_u ∈ Π_L` of `exists_peak_mul_le` for `σ`, `Q = evalSph q`, and `D = angDeriv i j` (a derivation): `D(QJ) = DQ·J + Q·DJ`, so `|DQ(u)| ≤ |D(QJ)(u)| + |Q(u)||DJ(u)| ≤ 18L‖QJ_u‖ + 9L‖QJ_u‖ = 27L‖QJ_u‖`. Then `∫|DQ|^p dσ ≤ (27L)^p∫‖QJ_u‖^p dσ(u) ≤ (27L)^p A∫∫|Q(v)|^p(1+L dist)^{-m}σ(B(u,1/L))⁻¹dσ(v)dσ(u) ≤ C L^p∫|Q|^p dσ`, with `m` from `exists_lintegral_kernel_div_measure_ball_le`. (`J` is only given in `Π_L`; take a representing polynomial.)
+Pointwise at `u`, with `J_u ∈ Π_L` of `exists_peak_mul_le` for `σ`, `Q = evalSph q`, and `D = angDeriv i j` (a derivation): `D(QJ) = DQ·J + Q·DJ`, so `|DQ(u)| ≤ |D(QJ)(u)| + |Q(u)||DJ(u)| ≤ 18L‖QJ_u‖ + 9L‖QJ_u‖ = 27L‖QJ_u‖`. Insert first the pointwise bound of `‖QJ_u‖^p` (measurability). Then `∫|DQ|^p dσ ≤ (27L)^p A∫∫|Q(v)|^p(1+L dist)^{-m}σ(B(u,1/L))⁻¹dσ(v)dσ(u) ≤ C L^p∫|Q|^p dσ`, with `m` from `exists_lintegral_kernel_div_measure_ball_le`. (`J` is only given in `Π_L`; take a representing polynomial.)

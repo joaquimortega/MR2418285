@@ -31,7 +31,7 @@ def jacobiPoly (d n : ℕ) : ℝ[X] := Polynomial.jacobi ((d : ℝ) / 2) ((d : �
 theorem natDegree_jacobiPoly_le (d n : ℕ) : (jacobiPoly d n).natDegree ≤ n := by sorry
 
 /-- Size at `1`: `P_n(1) ∼ n^{d/2}`. -/
-theorem exists_eval_one_jacobiPoly_bounds (hd : 1 ≤ d) : ∃ c C : ℝ, 0 < c ∧ ∀ n : ℕ, 1 ≤ n →
+theorem exists_eval_one_jacobiPoly_bounds (d : ℕ) : ∃ c C : ℝ, 0 < c ∧ ∀ n : ℕ, 1 ≤ n →
     c * (n : ℝ) ^ ((d : ℝ) / 2) ≤ (jacobiPoly d n).eval 1 ∧
       (jacobiPoly d n).eval 1 ≤ C * (n : ℝ) ^ ((d : ℝ) / 2) := by sorry
 

@@ -80,7 +80,7 @@ theorem exists_eq_const_of_mem_polySpace_zero {Q : C(Sph d, ℂ)} (hQ : Q ∈ po
 /-- The sup norm is attained. -/
 theorem exists_norm_eq (Q : C(Sph d, ℂ)) : ∃ u, ‖Q u‖ = ‖Q‖
 ```
- The sphere is compact and nonempty: the continuous function `u ↦ ‖Q u‖` attains its maximum, and it is `‖Q‖` (`ContinuousMap.norm_le`, `norm_coe_le_norm`).
+ The sphere is compact and nonempty (no instance: `(NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype`): the continuous function `u ↦ ‖Q u‖` attains its maximum, and it is `‖Q‖` (`ContinuousMap.norm_le`, `norm_coe_le_norm`).
 
 **Rotations.** `rotVec a b t x`: the component of `x` in the plane `(a,b)` is rotated, the orthogonal one is fixed.
 
@@ -125,7 +125,7 @@ theorem dist_rot_le {a b : 𝔼 d} (h : IsONPair a b) (t : ℝ) (x : Sph d) :
 theorem totalDegree_angDeriv_le (i j : Fin (d + 1)) (q : MvPolynomial (Fin (d + 1)) ℂ) :
     (angDeriv i j q).totalDegree ≤ q.totalDegree
 ```
- `totalDegree (pderiv i q) ≤ totalDegree q - 1`, and `pderiv i q = 0` if `q` is constant.
+ `totalDegree (pderiv i q) ≤ totalDegree q - 1`, and `pderiv i q = 0` if `q` is constant. Not in Mathlib; `TauCeti.Algebra.MvPolynomial.PDeriv` has it (`totalDegree_pderiv_le`) but is not compiled in the store: prove it privately (`Finset.sup_le`, `coeff_pderiv`) or copy the short proof with a provenance line.
 
 ### `totalDegree_rotDeriv_le`
 ```lean
