@@ -91,7 +91,7 @@ Let `m₁, A₁` be the constants of the previous theorem: `μ(ball v s) ≤ A�
 ```lean
 /-- Schur's test for the kernel `χ_{B(u, s)}(v) / μ(B(u, s))`. -/
 theorem MDoubling.lintegral_indicator_div_measure_ball_le [OpensMeasurableSpace X]
-    [IsFiniteMeasure μ] (h : MDoubling D μ) (v : X) {s : ℝ} (hs : 0 < s) :
+    [IsFiniteMeasure μ] (h : MDoubling D μ) (v : X) {s : ℝ} :
     ∫⁻ u, (ball v s).indicator 1 u / μ (ball u s) ∂μ ≤ D
 ```
 
