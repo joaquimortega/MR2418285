@@ -3,7 +3,8 @@ Low-memory version of `CompareConstants.lean`: only one environment for each pro
 
   lake env lean --run scripts/DumpConstants.lean MODULE NAMES_OF
 prints the constants declared in the module `NAMES_OF` (by default `MODULE`), as they are in the environment of
-`MODULE`: name, kind and height, hash of the type, hash of the value. Compare the outputs with `diff`.
+`MODULE`: name, kind and height, hash of the type, hash of the value or proof. Compare the outputs with `diff`;
+only the main theorems, which are `sorry` in the challenge, may differ, and only in the last column.
 If `NAMES_OF` is a file, the names are read from it (first column).
 -/
 import Lean
@@ -28,7 +29,8 @@ def main (args : List String) : IO UInt32 := do
   let mut out := #[]
   for (n, c) in env.constants.toList do
     if wanted.contains (toString n) then
-      let v := match c with | .defnInfo d => toString d.value.hash | _ => "-"
+      let v := match c with
+        | .defnInfo d => toString d.value.hash | .thmInfo d => toString d.value.hash | _ => "-"
       out := out.push s!"{n}\t{kind c}\t{c.type.hash}\t{v}"
   for l in out.qsort (· < ·) do IO.println l
   return 0

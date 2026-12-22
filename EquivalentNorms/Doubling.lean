@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import AnalysisToolkit.Measures.DoublingIntegrals
 public import EquivalentNorms.Defs
 
 /-!

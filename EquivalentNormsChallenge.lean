@@ -14,45 +14,6 @@ run_cmd Lean.modifyEnv (Lean.Meta.auxLemmasExt.setState · {})
 
 section
 
-public section
-
-namespace MvPolynomial
-
-variable {σ R : Type*} [CommSemiring R]
-
-section Laplacian
-
-variable [Fintype σ]
-
-/-- The **Laplacian** `Δ p = ∑ᵢ ∂²p/∂Xᵢ²` of a polynomial in finitely many variables. -/
-noncomputable def laplacian : MvPolynomial σ R →ₗ[R] MvPolynomial σ R :=
-  ∑ i, (pderiv i).toLinearMap ∘ₗ (pderiv i).toLinearMap
-
-end Laplacian
-
-section Harmonic
-
-variable (σ R) [Fintype σ]
-
-/-- The **harmonic homogeneous polynomials** of degree `d`: the homogeneous polynomials of degree
-`d` whose Laplacian vanishes. -/
-noncomputable def harmonicSubmodule (d : ℕ) : Submodule R (MvPolynomial σ R) :=
-  homogeneousSubmodule σ R d ⊓ LinearMap.ker laplacian
-
-variable {σ R}
-
-end Harmonic
-
-end MvPolynomial
-
-end
-
-end
-
-run_cmd Lean.modifyEnv (Lean.Meta.auxLemmasExt.setState · {})
-
-section
-
 @[expose] public noncomputable section
 
 open MeasureTheory Metric Set
@@ -95,9 +56,11 @@ def polySpace (d L : ℕ) : Submodule ℂ C(Sph d, ℂ) :=
   (MvPolynomial.restrictTotalDegree (Fin (d + 1)) ℂ L).map (evalSph d).toLinearMap
 
 /-- The space `ℋ_ℓ` of the spherical harmonics of degree `ℓ`: restrictions to the sphere of the
-harmonic homogeneous polynomials of degree `ℓ`. -/
+homogeneous polynomials `p` of degree `ℓ` that are harmonic, `∑ᵢ ∂²p/∂Xᵢ² = 0`. -/
 def harmonicSpace (d l : ℕ) : Submodule ℂ C(Sph d, ℂ) :=
-  (MvPolynomial.harmonicSubmodule (Fin (d + 1)) ℂ l).map (evalSph d).toLinearMap
+  (MvPolynomial.homogeneousSubmodule (Fin (d + 1)) ℂ l ⊓
+    LinearMap.ker (∑ i, (MvPolynomial.pderiv i).toLinearMap ∘ₗ
+      (MvPolynomial.pderiv i).toLinearMap)).map (evalSph d).toLinearMap
 
 /-- `μ` is **doubling** with constant `D`: `μ(B(u, 2δ)) ≤ D μ(B(u, δ))` (Definition 1.2). -/
 def IsDoubling (D : ℝ≥0) (μ : Measure (Sph d)) : Prop :=

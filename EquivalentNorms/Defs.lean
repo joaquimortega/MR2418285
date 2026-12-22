@@ -5,11 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import AnalysisToolkit.Measures.DoublingIntegrals
-public import Mathlib.MeasureTheory.Constructions.HaarToSphere
-public import Mathlib.MeasureTheory.Function.ContinuousMapDense
-public import Mathlib.MeasureTheory.Measure.WithDensity
-public import Mathlib.Topology.ContinuousMap.Algebra
+public import Mathlib
 public import TauCeti.RingTheory.MvPolynomial.Harmonic
 
 /-!
