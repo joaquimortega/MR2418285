@@ -76,13 +76,9 @@ private lemma exists_abs_eval_inner_div_mul_le (hd : 1 ≤ d) : ∃ C : ℝ, 1 �
       (jacobiPoly d n).eval 1| * (1 + n * geoDist u v) ≤ C := by
   obtain ⟨C, hC⟩ := exists_abs_eval_cos_jacobiPoly_mul_le hd
   refine ⟨max C 1, le_max_right _ _, fun n u v => ?_⟩
-  have hin : inner ℝ (u : 𝔼 d) (v : 𝔼 d) ∈ Icc (-1 : ℝ) 1 :=
-    real_inner_mem_Icc_of_norm_eq_one (by simp) (by simp)
   have hP := eval_one_jacobiPoly_pos d n
-  have hcos : Real.cos (geoDist u v) = inner ℝ (u : 𝔼 d) (v : 𝔼 d) :=
-    Real.cos_arccos hin.1 hin.2
   have h := hC n (geoDist u v) (geoDist_nonneg u v) (geoDist_le_pi u v)
-  rw [hcos] at h
+  rw [cos_geoDist] at h
   rw [abs_div, abs_of_pos hP, div_mul_eq_mul_div, div_le_iff₀ hP]
   exact h.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hP.le)
 

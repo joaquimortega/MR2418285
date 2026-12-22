@@ -653,7 +653,7 @@ theorem exists_polynomial_equiv_regDensity (hd : 1 ≤ d) {p : ℝ} (hp : 0 < p)
   refine ⟨max (C₁ ^ p) (C₂ ^ p), fun μ _ h L hL ↦ ?_⟩
   obtain ⟨hs, hs2⟩ := one_div_natCast_pos_le hL
   have hL0 : (0 : ℝ) < L := by exact_mod_cast hL
-  obtain ⟨z₀⟩ : Nonempty (Sph d) := (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
+  obtain ⟨z₀⟩ := nonempty_sph d
   set S := surface d (ball z₀ (1 / L))
   have hS0 : S ≠ 0 := (hK z₀ z₀ _ hs hs2).1
   have hSt : S ≠ ∞ := measure_ne_top _ _

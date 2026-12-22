@@ -56,17 +56,9 @@ def IsAInftyRev (w : Sph d → ℝ≥0) : Prop :=
     surface d (cap u δ) ^ β * weightMeasure w E ≤
       B₀ * surface d E ^ β * weightMeasure w (cap u δ)
 
-/-- The centre of a geodesic ball of positive radius belongs to it. -/
-theorem mem_cap_self (u : Sph d) {δ : ℝ} (hδ : 0 < δ) : u ∈ cap u δ := by
-  simpa [cap, geoDist_self] using hδ
-
 private lemma measure_add_sdiff_of_subset {X : Type*} [MeasurableSpace X] (μ : Measure X)
     {B F : Set X} (hF : F ⊆ B) (hFm : MeasurableSet F) : μ F + μ (B \ F) = μ B := by
   rw [measure_add_sdiff hFm.nullMeasurableSet, union_eq_self_of_subset_left hF]
-
-/-- A geodesic ball of positive radius has positive surface measure. -/
-theorem surface_cap_ne_zero (u : Sph d) {δ : ℝ} (hδ : 0 < δ) : surface d (cap u δ) ≠ 0 :=
-  ((isOpen_cap u δ).measure_pos (surface d) ⟨u, mem_cap_self u hδ⟩).ne'
 
 /-- Cancellation of a power of `s` in an `A_∞` inequality: a lower bound `c s ≤ f` turns
 `f ^ β n ≤ B₀ s ^ β m` into `c ^ β n ≤ B₀ m`. -/

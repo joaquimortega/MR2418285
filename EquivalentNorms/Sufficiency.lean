@@ -51,20 +51,6 @@ private theorem measurableSet_dist_coe_lt (s : ℝ) :
   (isOpen_lt (continuous_snd.dist (continuous_subtypeVal.comp continuous_fst))
     continuous_const).measurableSet
 
-/-- The size of the balls of the sphere, without restriction on the radius. -/
-private theorem exists_surface_ball_le (hd : 1 ≤ d) : ∃ K : ℝ≥0, ∀ (u : Sph d) (δ : ℝ), 0 < δ →
-    surface d (ball u δ) ≤ K * ENNReal.ofReal (δ ^ d) := by
-  obtain ⟨c, C, -, h⟩ := exists_surface_ball_bounds hd
-  refine ⟨max C (surface d univ).toNNReal, fun u δ hδ ↦ ?_⟩
-  rcases le_or_gt δ 2 with h2 | h2
-  · exact (h u δ hδ h2).2.trans (by gcongr; exact le_max_left _ _)
-  · have h1 : (1 : ℝ≥0∞) ≤ ENNReal.ofReal (δ ^ d) :=
-      ENNReal.one_le_ofReal.2 (one_le_pow₀ (by linarith))
-    calc surface d (ball u δ) ≤ surface d univ := measure_mono (subset_univ _)
-      _ = ((surface d univ).toNNReal : ℝ≥0∞) * 1 := by
-        rw [ENNReal.coe_toNNReal (measure_ne_top _ _), mul_one]
-      _ ≤ _ := by gcongr; exact le_max_right _ _
-
 /-- **First Tonelli step**: the integrals over the balls of `ℝ^{d+1}` centred at the points of the
 sphere are controlled by the integral over a shell. -/
 private theorem lintegral_surface_setLIntegral_ball_le {K : ℝ≥0}
@@ -383,7 +369,7 @@ theorem proposition2_2 (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (D : ℝ≥0) {r 
   refine ⟨max C ρ⁻¹, fun μ _ hμ L E hE Q hQ ↦ ?_⟩
   rcases Nat.eq_zero_or_pos L with rfl | hL
   · obtain ⟨c, hc⟩ := exists_eq_const_of_mem_polySpace_zero hQ
-    have : Nonempty (Sph d) := (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
+    have := nonempty_sph d
     obtain ⟨u⟩ := this
     have h := hE u
     rw [scaledCap_zero u hr, inter_univ] at h

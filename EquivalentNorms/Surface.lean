@@ -223,6 +223,24 @@ theorem exists_surface_ball_bounds (hd : 1 ≤ d) : ∃ c C : ℝ≥0, 0 < c ∧
   exact ⟨mul_le_mul_right (le_volume_cone hd e rfl hδ hδ2) _,
     mul_le_mul_right (volume_cone_le e rfl hδ) _⟩
 
+/-- The upper bound `σ(B(u, δ)) ≤ K δ^d`, without restriction on the radius. -/
+theorem exists_surface_ball_le (hd : 1 ≤ d) : ∃ K : ℝ≥0, ∀ (u : Sph d) (δ : ℝ), 0 < δ →
+    surface d (ball u δ) ≤ K * ENNReal.ofReal (δ ^ d) := by
+  obtain ⟨c, C, -, h⟩ := exists_surface_ball_bounds hd
+  refine ⟨max C (surface d univ).toNNReal, fun u δ hδ ↦ ?_⟩
+  rcases le_or_gt δ 2 with h2 | h2
+  · exact (h u δ hδ h2).2.trans (by gcongr; exact le_max_left _ _)
+  · have h1 : (1 : ℝ≥0∞) ≤ ENNReal.ofReal (δ ^ d) :=
+      ENNReal.one_le_ofReal.2 (one_le_pow₀ (by linarith))
+    calc surface d (ball u δ) ≤ surface d univ := measure_mono (subset_univ _)
+      _ = ((surface d univ).toNNReal : ℝ≥0∞) * 1 := by
+        rw [ENNReal.coe_toNNReal (measure_ne_top _ _), mul_one]
+      _ ≤ _ := by gcongr; exact le_max_right _ _
+
+/-- A geodesic ball of positive radius has positive surface measure. -/
+theorem surface_cap_ne_zero (u : Sph d) {δ : ℝ} (hδ : 0 < δ) : surface d (cap u δ) ≠ 0 :=
+  ((isOpen_cap u δ).measure_pos (surface d) ⟨u, mem_cap_self u hδ⟩).ne'
+
 /-- The surface measure of the sphere is not zero. -/
 theorem surface_ne_zero (d : ℕ) : surface d ≠ 0 := Measure.toSphere_ne_zero _
 

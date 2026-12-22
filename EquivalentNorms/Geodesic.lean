@@ -45,7 +45,8 @@ theorem finrank_orthogonal_sph (u : Sph d) : Module.finrank ℝ (ℝ ∙ (u : �
 private theorem abs_inner_le_one (u v : Sph d) : |inner ℝ (u : 𝔼 d) (v : 𝔼 d)| ≤ 1 := by
   simpa using abs_real_inner_le_norm (u : 𝔼 d) (v : 𝔼 d)
 
-private theorem cos_geoDist (u v : Sph d) :
+/-- The cosine of the geodesic distance is the inner product. -/
+theorem cos_geoDist (u v : Sph d) :
     Real.cos (geoDist u v) = inner ℝ (u : 𝔼 d) (v : 𝔼 d) :=
   Real.cos_arccos (abs_le.1 (abs_inner_le_one u v)).1 (abs_le.1 (abs_inner_le_one u v)).2
 
@@ -124,6 +125,10 @@ theorem geoDist_le_two_mul_dist (u v : Sph d) : geoDist u v ≤ 2 * dist u v := 
 theorem dist_le_two (u v : Sph d) : dist u v ≤ 2 := by
   rw [dist_eq_two_mul_sin]
   linarith [Real.sin_le_one (geoDist u v / 2)]
+
+/-- The centre of a geodesic ball of positive radius belongs to it. -/
+theorem mem_cap_self (u : Sph d) {δ : ℝ} (hδ : 0 < δ) : u ∈ cap u δ := by
+  simpa [cap, geoDist_self] using hδ
 
 /-- The geodesic balls are open. -/
 theorem isOpen_cap (u : Sph d) (δ : ℝ) : IsOpen (cap u δ) :=

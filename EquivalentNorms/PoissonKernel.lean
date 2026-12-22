@@ -88,23 +88,13 @@ private theorem exists_eq_smul_sph {x : EuclideanSpace ℝ (Fin (d + 1))} {s : �
     rw [← hx]
     exact (smul_inv_smul₀ (norm_ne_zero_iff.2 h0) x).symm
 
-/-- The upper bound `σ(B(z, t)) ≤ C t^d`, for all radii `t > 0`. -/
-private theorem exists_surface_ball_le (hd : 1 ≤ d) : ∃ C : ℝ, 0 < C ∧ ∀ (z : Sph d) (t : ℝ),
-    0 < t → surface d (ball z t) ≤ ENNReal.ofReal (C * t ^ d) := by
-  obtain ⟨c, C, -, h⟩ := exists_surface_ball_bounds hd
-  have hV := surface_real_univ_pos d
-  refine ⟨C + (surface d).real univ, by positivity, fun z t ht ↦ ?_⟩
-  rcases le_or_gt t 2 with h2 | h2
-  · refine (h z t ht h2).2.trans ?_
-    rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg]
-    exact ENNReal.ofReal_le_ofReal (by gcongr; exact le_add_of_nonneg_right hV.le)
-  · refine (measure_mono (subset_univ _)).trans ?_
-    rw [← ofReal_measureReal]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have h1 : 1 ≤ t ^ d := one_le_pow₀ (by linarith)
-    calc (surface d).real univ ≤ (C + (surface d).real univ) * 1 := by
-          rw [mul_one]; exact le_add_of_nonneg_left C.coe_nonneg
-      _ ≤ _ := by gcongr
+/-- The upper bound `σ(B(z, t)) ≤ C t^d` with a real constant `C > 0`. -/
+private theorem exists_surface_ball_le_ofReal (hd : 1 ≤ d) : ∃ C : ℝ, 0 < C ∧
+    ∀ (z : Sph d) (t : ℝ), 0 < t → surface d (ball z t) ≤ ENNReal.ofReal (C * t ^ d) := by
+  obtain ⟨K, hK⟩ := exists_surface_ball_le hd
+  refine ⟨K + 1, by positivity, fun z t ht ↦ (hK z t ht).trans ?_⟩
+  rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul K.coe_nonneg]
+  exact ENNReal.ofReal_le_ofReal (by gcongr; exact le_add_of_nonneg_right zero_le_one)
 
 /-- The tail of the Poisson kernel: the part of a kernel bounded by `L^d (Lτ)^{-(d+1)}`, outside
 the ball of radius `R / L`, is `O(1/R)`. -/
@@ -112,7 +102,7 @@ private theorem exists_tail_le (hd : 1 ≤ d) : ∃ K : ℝ, ∀ (z : Sph d) (L 
     0 < L → 0 < R → ∀ f : Sph d → ℝ,
     (∀ u, R / L ≤ dist u z → f u ≤ 2 ^ (d + 2) * L ^ d / (L * dist u z) ^ (d + 1)) →
       ∫⁻ u in (ball z (R / L))ᶜ, ENNReal.ofReal (f u) ∂(surface d) ≤ ENNReal.ofReal (K / R) := by
-  obtain ⟨C, hC, hball⟩ := exists_surface_ball_le hd
+  obtain ⟨C, hC, hball⟩ := exists_surface_ball_le_ofReal hd
   refine ⟨C * 2 ^ (2 * d + 3) * (1 + 2 * 2 ^ d), fun z L R hL hR f hf ↦ ?_⟩
   have hρ : 0 < R / L := div_pos hR hL
   set M : ℝ := 2 ^ (2 * d + 3) * L ^ d / R ^ (d + 1) with hM
@@ -372,7 +362,7 @@ theorem exists_denseBound_of_le_harmonicMeasure (hd : 1 ≤ d) {α : ℝ} (hα :
       (∀ x : EuclideanSpace ℝ (Fin (d + 1)), ‖x‖ = 1 - 1 / (L : ℝ) → α ≤ harmonicMeasure x E) →
         DenseBound (surface d) r ρ L E := by
   obtain ⟨D, hD⟩ := exists_isDoubling_surface hd
-  obtain ⟨C, hC, hball⟩ := exists_surface_ball_le hd
+  obtain ⟨C, hC, hball⟩ := exists_surface_ball_le_ofReal hd
   obtain ⟨K, htail⟩ := exists_tail_le hd
   have hV := surface_real_univ_pos d
   set V := (surface d).real univ

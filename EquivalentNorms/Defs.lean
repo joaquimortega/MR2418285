@@ -104,7 +104,9 @@ def weightMeasure (w : Sph d → ℝ≥0) : Measure (Sph d) :=
 
 /-- A weight: a nonnegative measurable function with finite integral. -/
 structure IsWeight (w : Sph d → ℝ≥0) : Prop where
+  /-- A weight is measurable. -/
   measurable : Measurable w
+  /-- A weight has finite integral. -/
   lintegral_ne_top : ∫⁻ u, (w u : ℝ≥0∞) ∂(surface d) ≠ ∞
 
 /-- The class `A_∞` (Definition 1.6), `ω(B) ≤ B₀ (σ(B)/σ(E))^β ω(E)` for `E ⊆ B`, written without

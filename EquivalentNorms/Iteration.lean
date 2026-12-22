@@ -98,7 +98,7 @@ variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
 
 /-- The choice of the radius at a point `x` of `U`: the ball of radius `t` is not saturated by `U`,
 but the ball of radius `t / 2` is. -/
-private lemma exists_radius [OpensMeasurableSpace X] {ν : Measure X} {D lam : ℝ≥0} {a : ℕ}
+private lemma exists_radius {ν : Measure X} {D lam : ℝ≥0} {a : ℕ}
     (hν : MDoubling D ν) (hD : 1 ≤ D) (hlam : lam ≤ 1) (ha : D ^ 4 ≤ lam * 2 ^ a)
     {u x : X} {r R : ℝ} (hr : 0 < r) (hR : R ≤ 2 * r) {U : Set X} (hUR : U ⊆ ball u R)
     (hU : IsOpen U) {j : ℕ} (hsmall : (2 : ℝ≥0∞) ^ (a * (j + 1)) * ν U < ν (ball u r))
