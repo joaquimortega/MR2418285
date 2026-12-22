@@ -1,0 +1,28 @@
+name = "EquivalentNorms"
+version = "0.1.0"
+defaultTargets = ["EquivalentNorms"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+
+# Common library of complex analysis tools; Mathlib and Tau Ceti come through it, with its pins.
+[[require]]
+name = "AnalysisToolkit"
+git = "https://github.com/joaquimortega/AnalysisToolkit"
+rev = "v0.2.0"
+
+[[lean_lib]]
+name = "EquivalentNorms"
+[lean_lib.leanOptions]
+weak.linter.mathlibStandardSet = true
+weak.linter.unusedVariables.analyzeTactics = true
+weak.linter.style.longFile = 1500
+
+# Self-contained statements file and its solution, checked by `lake comparator` (see comparator/).
+[[lean_lib]]
+name = "EquivalentNormsChallenge"
+
+[[lean_lib]]
+name = "EquivalentNormsSolution"
