@@ -9,7 +9,7 @@ public import EquivalentNorms.Doubling
 public import Mathlib.MeasureTheory.Covering.Vitali
 
 /-!
-# Self-improvement of the `A_∞` condition for two doubling measures (M04)
+# Self-improvement of the `A_∞` condition for two doubling measures (M15)
 
 If sets of small relative `ν`-measure do not have full relative `ω`-measure, then the relative
 `ω`-measure is bounded by a power of the relative `ν`-measure (Coifman, Fefferman). The roles of the

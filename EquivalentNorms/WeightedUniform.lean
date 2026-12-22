@@ -10,7 +10,7 @@ public import EquivalentNorms.Uniform
 public import EquivalentNorms.Weights
 
 /-!
-# The weighted uniform norm (M15): Corollary 3.3
+# The weighted uniform norm (M21): Corollary 3.3
 -/
 
 @[expose] public noncomputable section
@@ -24,8 +24,8 @@ variable {d : ℕ}
 
 variable {w : Sph d → ℝ≥0}
 
-/-- **The regularized set `E*_L`**: the union of the caps `B(v, ε/L)` in which `E` has density at least
-`δ`. If `E` is relatively dense, so is `E*`, with constants that do not depend on `ε`. -/
+/-- **The regularized set `E*_L`**: the union of the caps `B(v, ε/L)` in which `E` has density at
+least `δ`. If `E` is relatively dense, so is `E*`, with constants that do not depend on `ε`. -/
 def goodCaps (E : Set (Sph d)) (ε : ℝ) (δ : ℝ≥0) (L : ℕ) : Set (Sph d) :=
   ⋃ v ∈ {v : Sph d | δ * surface d (cap v (ε / L)) ≤ surface d (E ∩ cap v (ε / L))}, cap v (ε / L)
 

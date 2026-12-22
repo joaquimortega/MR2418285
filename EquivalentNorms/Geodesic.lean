@@ -11,8 +11,8 @@ public import Mathlib.Geometry.Euclidean.Angle.Unoriented.TriangleInequality
 /-!
 # Geodesic and chordal distance on the sphere (M01)
 
-The metric of `Sph d` in Mathlib is the chordal one, `‖u - v‖ = 2 sin (d(u, v)/2)`. The proofs use it,
-and this file translates caps, doubling and relative density.
+The metric of `Sph d` in Mathlib is the chordal one, `‖u - v‖ = 2 sin (d(u, v)/2)`. The proofs use
+it, and this file translates caps, doubling and relative density.
 -/
 
 @[expose] public noncomputable section
@@ -112,5 +112,9 @@ theorem denseBound_of_ball {D ρ : ℝ≥0} {μ : Measure (Sph d)} (hD : IsDoubl
 density for `L = 1` at a radius larger than `π`. -/
 theorem DenseBound.one_of_zero {ρ : ℝ≥0} {μ : Measure (Sph d)} {r : ℝ} (hr : 0 < r)
     {E : Set (Sph d)} (h : DenseBound μ r ρ 0 E) : DenseBound μ 4 ρ 1 E := by sorry
+
+/-- Doubling the degree and the radius does not change the caps. -/
+theorem DenseBound.two_mul {μ : Measure (Sph d)} {r : ℝ} {ρ : ℝ≥0} {L : ℕ} {E : Set (Sph d)}
+    (h : DenseBound μ r ρ L E) : DenseBound μ (2 * r) ρ (2 * L) E := by sorry
 
 end ENS

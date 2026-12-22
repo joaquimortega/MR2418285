@@ -10,8 +10,8 @@ public import EquivalentNorms.Surface
 /-!
 # Spherical harmonics (M16)
 
-`Π_L` is the sum of the spaces `ℋ_ℓ`, `ℓ ≤ L`; these spaces are orthogonal in `L²(σ)` and span a dense
-subspace. The orthogonality comes from the angular derivatives, which are skew-adjoint, and
+`Π_L` is the sum of the spaces `ℋ_ℓ`, `ℓ ≤ L`; these spaces are orthogonal in `L²(σ)` and span a
+dense subspace. The orthogonality comes from the angular derivatives, which are skew-adjoint, and
 `∑_{i,j} (X_i ∂_j - X_j ∂_i)²` is `-2ℓ(ℓ + d - 1)` on `ℋ_ℓ`.
 -/
 

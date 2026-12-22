@@ -8,7 +8,7 @@ module
 public import EquivalentNorms.Geodesic
 
 /-!
-# Growth of doubling measures (M18): inequality (4)
+# Growth of doubling measures (M19): inequality (4)
 -/
 
 @[expose] public noncomputable section

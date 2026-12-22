@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Complex.AbsMax
 public import Mathlib.Analysis.Complex.Liouville
 
 /-!
-# Trigonometric polynomials and Bernstein's inequality with some constant (M05)
+# Trigonometric polynomials and Bernstein's inequality with some constant (M03)
 -/
 
 @[expose] public noncomputable section
@@ -24,6 +24,12 @@ polynomial `q` of degree at most `2n`. -/
 def IsTrig (n : ℕ) (f : ℝ → ℂ) : Prop :=
   ∃ q : ℂ[X], q.natDegree ≤ 2 * n ∧
     ∀ t : ℝ, f t = Complex.exp (-(n * t * Complex.I)) * q.eval (Complex.exp (t * Complex.I))
+
+/-- **Bernstein's inequality** for polynomials on the closed unit disc, not with the sharp
+constant. -/
+theorem norm_eval_derivative_le {n : ℕ} {q : Polynomial ℂ} (hq : q.natDegree ≤ 2 * n) {M : ℝ}
+    (hM : ∀ z : ℂ, ‖z‖ = 1 → ‖q.eval z‖ ≤ M) {z : ℂ} (hz : ‖z‖ ≤ 1) :
+    ‖q.derivative.eval z‖ ≤ 8 * n * M := by sorry
 
 namespace IsTrig
 

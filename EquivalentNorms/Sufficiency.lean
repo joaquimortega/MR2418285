@@ -24,8 +24,8 @@ variable {d : ℕ}
 /-- Points of `ℝ^{d+1}`. -/
 local notation "𝔼" d => EuclideanSpace ℝ (Fin (d + 1))
 
-/-- The set `A` of D. H. Luecking: the points `z` where `|h|^p` is at least `ε` times its mean over the
-ball of radius `s` of `ℝ^{d+1}`. -/
+/-- The set `A` of D. H. Luecking: the points `z` where `|h|^p` is at least `ε` times its mean
+over the ball of radius `s` of `ℝ^{d+1}`. -/
 def lueckingSet (p : ℝ) (ε : ℝ≥0) (s : ℝ) (h : (𝔼 d) → ℂ) : Set (Sph d) :=
   {z | ε * ⨍⁻ x in ball (z : 𝔼 d) s, ‖h x‖ₑ ^ p ≤ ‖h z‖ₑ ^ p}
 
@@ -43,8 +43,8 @@ theorem exists_lsBound_of_dense_ball (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (D 
         (∀ u : Sph d, ρ * μ (ball u (r / L)) ≤ μ (E ∩ ball u (r / L))) → LSBound p μ C L E := by
   sorry
 
-/-- **Proposition 2.2**, quantitative: if `μ(E ∩ B(u, r/L)) ≥ ρ μ(B(u, r/L))` for all `u`, then
-`∫ |Q|^p dμ ≤ C ∫_E |Q|^p dμ` for all `Q ∈ Π_L`, where `C` depends only on `d`, `p`, `r`, `ρ` and the
+/-- **Proposition 2.2**, quantitative: if `μ(E ∩ B(u, r/L)) ≥ ρ μ(B(u, r/L))` for all `u`, then `∫
+|Q|^p dμ ≤ C ∫_E |Q|^p dμ` for all `Q ∈ Π_L`, where `C` depends only on `d`, `p`, `r`, `ρ` and the
 doubling constant. -/
 theorem proposition2_2 (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (D : ℝ≥0) {r : ℝ} (hr : 0 < r) {ρ : ℝ≥0}
     (hρ : 0 < ρ) : ∃ C : ℝ≥0, ∀ (μ : Measure (Sph d)) [IsFiniteMeasure μ], IsDoubling D μ →

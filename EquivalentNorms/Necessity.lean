@@ -8,7 +8,7 @@ module
 public import EquivalentNorms.Peak
 
 /-!
-# Logvinenko–Sereda sequences are relatively dense (M09): Proposition 2.1
+# Logvinenko–Sereda sequences are relatively dense (M07): Proposition 2.1
 -/
 
 @[expose] public noncomputable section

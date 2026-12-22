@@ -11,9 +11,9 @@ public import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
 /-!
 # The Jacobi polynomials `P_n^{(1+λ, λ)}`, `λ = (d - 2)/2` (M05)
 
-The reproducing kernel of `Π_L` is a multiple of `P_L^{(1+λ, λ)}(⟨u, v⟩)`. The proof of Proposition 2.1
-needs its maximum, its size at `± 1` and the upper bound contained in Szegő's formula (3). All of
-them follow from the differential equation, with Sonin's method.
+The reproducing kernel of `Π_L` is a multiple of `P_L^{(1+λ, λ)}(⟨u, v⟩)`. The proof of
+Proposition 2.1 needs its maximum, its size at `± 1` and the upper bound contained in Szegő's
+formula (3). All of them follow from the differential equation, with Sonin's method.
 -/
 
 @[expose] public noncomputable section

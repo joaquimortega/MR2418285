@@ -1,0 +1,46 @@
+# M17 PoissonKernel — `EquivalentNorms/PoissonKernel.lean`
+Depends on: M01, M13a. Paper: Lemma 1.7.
+
+
+### `norm_smul_sub_sq`
+```lean
+/-- The Poisson kernel at `x = s z`, in terms of the chordal distance. -/
+theorem norm_smul_sub_sq (s : ℝ) (z u : Sph d) :
+    ‖s • (z : EuclideanSpace ℝ (Fin (d + 1))) - (u : EuclideanSpace ℝ (Fin (d + 1)))‖ ^ 2 =
+      (1 - s) ^ 2 + s * dist z u ^ 2
+```
+ `s²+1-2s⟨z,u⟩ = (1-s)²+2s(1-⟨z,u⟩)` and `‖z-u‖² = 2(1-⟨z,u⟩)`.
+
+### `exists_le_harmonicMeasure`
+```lean
+/-- **Lemma 1.7**, first half, for one set and one degree. -/
+theorem exists_le_harmonicMeasure (hd : 1 ≤ d) {r : ℝ} (hr : 0 < r) {ρ : ℝ≥0} (hρ : 0 < ρ) :
+    ∃ α : ℝ, 0 < α ∧ ∀ L : ℕ, 1 ≤ L → ∀ E : Set (Sph d), MeasurableSet E →
+      DenseBound (surface d) r ρ L E → ∀ x : EuclideanSpace ℝ (Fin (d + 1)),
+        ‖x‖ = 1 - 1 / (L : ℝ) → α ≤ harmonicMeasure x E
+```
+
+`s = 1-1/L ∈ [0,1)`, `x = sz` (any `z` if `x = 0`). With `B = B(z,r/L)` (chordal; `DenseBound.ball`), on `B` `‖x-u‖² ≤ (1+r²)/L²`, and `1-s² ≥ 1/L`: the kernel is `≥ (1+r²)^{-(d+1)/2}L^d`. So `h_x(E) ≥ cL^dσ(E∩B) ≥ cρ'L^dσ(B) ≥ cρ'L^d c'min(r/L,2)^d ≥ α`.
+
+### `exists_denseBound_of_le_harmonicMeasure`
+```lean
+/-- **Lemma 1.7**, second half, for one set and one degree: `r` and `ρ` depend only on `d` and
+`α`. -/
+theorem exists_denseBound_of_le_harmonicMeasure (hd : 1 ≤ d) {α : ℝ} (hα : 0 < α) :
+    ∃ r : ℝ, 0 < r ∧ ∃ ρ : ℝ≥0, 0 < ρ ∧ ∀ L : ℕ, 1 ≤ L → ∀ E : Set (Sph d), MeasurableSet E →
+      (∀ x : EuclideanSpace ℝ (Fin (d + 1)), ‖x‖ = 1 - 1 / (L : ℝ) → α ≤ harmonicMeasure x E) →
+        DenseBound (surface d) r ρ L E
+```
+
+`L = 1`: `x = 0`, `h_0(E) = σ(E)/σ(univ) ≥ α`; any `r > π` and `ρ ≤ α`. `L ≥ 2`: `s ≥ 1/2`, `‖x-u‖² ≥ (1+(Lτ)²/2)/L²`, `τ = ‖z-u‖`, `1-s² ≤ 2/L`: the kernel is `≤ C L^d(1+Lτ)^{-(d+1)}`. Tail over `τ ≥ R/L`, `R = 2^k`: dyadic shells, `∑_jCL^d(2^jR)^{-d-1}σ(B(z,2^{j+1}R/L)) ≤ C'∑_j2^{-j}/R = 2C'/R ≤ α/2·σ(univ)` for `R` large. (The paper prints `2^{-dj}` for `2^{-j}`.) So `CL^dσ(E∩B(z,R/L)) ≥ cα`, and `σ(B(z,R/L)) ≤ CR^dL^{-d}`: density `≥ ρ`; `denseBound_of_ball`.
+
+### `lemma1_7`
+```lean
+/-- **Lemma 1.7.** A sequence of sets is relatively dense, for `L ≥ 1`, if and only if the harmonic
+measures `h_x(E_L)`, `|x| = 1 - 1/L`, are bounded below. -/
+theorem lemma1_7 (hd : 1 ≤ d) {E : ℕ → Set (Sph d)} (hE : ∀ L, MeasurableSet (E L)) :
+    (∃ r : ℝ, 0 < r ∧ ∃ ρ : ℝ≥0, 0 < ρ ∧ ∀ L, 1 ≤ L → DenseBound (surface d) r ρ L (E L)) ↔
+      ∃ α : ℝ, 0 < α ∧ ∀ L : ℕ, 1 ≤ L → ∀ x : EuclideanSpace ℝ (Fin (d + 1)),
+        ‖x‖ = 1 - 1 / (L : ℝ) → α ≤ harmonicMeasure x (E L)
+```
+ The two halves for all `L ≥ 1`.

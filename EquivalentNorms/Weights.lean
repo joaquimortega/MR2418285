@@ -9,7 +9,7 @@ public import EquivalentNorms.Iteration
 public import EquivalentNorms.Slicing
 
 /-!
-# The classes `A_∞` and `RH_∞` (M14)
+# The classes `A_∞` and `RH_∞` (M20)
 -/
 
 @[expose] public noncomputable section
@@ -63,8 +63,8 @@ theorem isRelDense_weightMeasure_iff (hd : 1 ≤ d) (hw : IsWeight w) (h : IsAIn
     IsRelDense (weightMeasure w) E ↔ IsRelDense (surface d) E := by sorry
 
 /-- **Reverse Hölder inequalities** (after Definition 3.2): `ω ∈ RH_∞` if and only if the reverse
-Hölder inequality `(σ(B)⁻¹ ∫_B ω^s)^{1/s} ≤ C σ(B)⁻¹ ∫_B ω` holds for all `s > 1` with a constant `C`
-independent of `s`. -/
+Hölder inequality `(σ(B)⁻¹ ∫_B ω^s)^{1/s} ≤ C σ(B)⁻¹ ∫_B ω` holds for all `s > 1` with a constant
+`C` independent of `s`. -/
 theorem isRHInfty_iff_forall_reverseHolder (hw : IsWeight w) :
     IsRHInfty w ↔ ∃ C : ℝ≥0, ∀ s : ℝ, 1 < s → ∀ (u : Sph d) (δ : ℝ), 0 < δ →
       ((surface d (cap u δ))⁻¹ * ∫⁻ v in cap u δ, (w v : ℝ≥0∞) ^ s ∂(surface d)) ^ (1 / s) ≤

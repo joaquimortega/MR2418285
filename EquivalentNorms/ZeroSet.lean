@@ -33,9 +33,10 @@ local notation "𝔼" d => EuclideanSpace ℝ (Fin (d + 1))
 `κ = 0`). -/
 def quadric (N : 𝔼 d) (κ : ℝ) : Set (𝔼 d) := {y | 2 * inner ℝ y N + κ * ‖y‖ ^ 2 = 0}
 
-/-- **Zeros of analytic functions are porous points.** If `g` is analytic on a connected open set `Ω`
-of a finite-dimensional space and `g ≠ 0` somewhere, then near a point `x` of `Ω`, at every small scale
-`s`, there is a ball of radius `c s` at distance at most `s` from `x` where `g` has no zeros. -/
+/-- **Zeros of analytic functions are porous points.** If `g` is analytic on a connected open set
+`Ω` of a finite-dimensional space and `g ≠ 0` somewhere, then near a point `x` of `Ω`, at every
+small scale `s`, there is a ball of radius `c s` at distance at most `s` from `x` where `g` has no
+zeros. -/
 theorem exists_ball_ne_zero_of_analyticOnNhd {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     [FiniteDimensional ℝ F] {g : F → ℂ} {Ω : Set F} (hΩ : IsOpen Ω) (hc : IsPreconnected Ω)
     (hg : AnalyticOnNhd ℝ g Ω) {w₀ x : F} (hw₀ : w₀ ∈ Ω) (hne : g w₀ ≠ 0) (hx : x ∈ Ω) :
@@ -49,10 +50,10 @@ theorem exists_ball_quadric_ne_zero {N : 𝔼 d} (hN : ‖N‖ = 1) {κ R : ℝ}
     ∃ c s₀ : ℝ, 0 < c ∧ 0 < s₀ ∧ ∀ s, 0 < s → s < s₀ → ∃ y ∈ quadric N κ, dist y x ≤ s ∧
       ∀ z ∈ ball y (c * s) ∩ quadric N κ, f z ≠ 0 := by sorry
 
-/-- **The zero set is null.** Let `m` be a finite measure carried by the quadric and doubling for small
-balls centred at points of the quadric in the ball of radius `5/4`. If `f` is harmonic on a neighbourhood of
-the closed unit ball and `f(0) ≠ 0`, then `m` does not charge the zeros of `f` in the closed unit
-ball. -/
+/-- **The zero set is null.** Let `m` be a finite measure carried by the quadric and doubling for
+small balls centred at points of the quadric in the ball of radius `5/4`. If `f` is harmonic on a
+neighbourhood of the closed unit ball and `f(0) ≠ 0`, then `m` does not charge the zeros of `f` in
+the closed unit ball. -/
 theorem measure_zeroSet_eq_zero (hd : 1 ≤ d) {N : 𝔼 d} (hN : ‖N‖ = 1) {κ R : ℝ} (hκ : 0 ≤ κ)
     (hR : 1 < R) {f : (𝔼 d) → ℂ} (hf : InnerProductSpace.HarmonicOnNhd f (ball 0 R)) (h0 : f 0 ≠ 0)
     (m : Measure (𝔼 d)) [IsFiniteMeasure m] (hm : m (quadric N κ)ᶜ = 0) {A : ℝ≥0} {s₁ : ℝ}

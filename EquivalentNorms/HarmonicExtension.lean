@@ -52,8 +52,8 @@ theorem lintegral_evalE_smul_mono {p : ℝ} (hp : 1 ≤ p) {q : MvPolynomial (Fi
     ∫⁻ u : Sph d, ‖evalE q (s • (u : 𝔼 d))‖ₑ ^ p ∂(surface d) ≤
       ∫⁻ u : Sph d, ‖evalE q (t • (u : 𝔼 d))‖ₑ ^ p ∂(surface d) := by sorry
 
-/-- **Growth outside the sphere**: the `L^p` mean over the sphere of radius `1 + r/L` is controlled by
-the mean over the unit sphere, for harmonic polynomials of degree at most `L`. -/
+/-- **Growth outside the sphere**: the `L^p` mean over the sphere of radius `1 + r/L` is
+controlled by the mean over the unit sphere, for harmonic polynomials of degree at most `L`. -/
 theorem exists_lintegral_evalE_smul_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (r : ℝ) : ∃ C : ℝ≥0,
     ∀ L : ℕ, 1 ≤ L → ∀ q : MvPolynomial (Fin (d + 1)) ℂ, q.laplacian = 0 → q.totalDegree ≤ L →
       ∀ t : ℝ, 0 ≤ t → t ≤ 1 + r / L →

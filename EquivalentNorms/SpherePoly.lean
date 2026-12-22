@@ -9,11 +9,11 @@ public import EquivalentNorms.Geodesic
 public import EquivalentNorms.TrigPoly
 
 /-!
-# Polynomials on the sphere: great circles and Bernstein's inequality (M06)
+# Polynomials on the sphere: great circles and Bernstein's inequality (M04)
 
 Along the rotations of the plane of an orthonormal pair `(a, b)` a polynomial of degree `≤ L` is a
-trigonometric polynomial of degree `≤ L`, and its derivative is again a polynomial of degree `≤ L` on
-the sphere, `ENS.rotDeriv`. This replaces covariant derivatives.
+trigonometric polynomial of degree `≤ L`, and its derivative is again a polynomial of degree `≤ L`
+on the sphere, `ENS.rotDeriv`. This replaces covariant derivatives.
 -/
 
 @[expose] public noncomputable section
@@ -34,7 +34,8 @@ theorem evalSph_apply (q : MvPolynomial (Fin (d + 1)) ℂ) (u : Sph d) :
     evalSph d q u = MvPolynomial.eval (fun i ↦ (((u : 𝔼 d) i : ℝ) : ℂ)) q := by sorry
 
 theorem mem_polySpace {L : ℕ} {Q : C(Sph d, ℂ)} :
-    Q ∈ polySpace d L ↔ ∃ q : MvPolynomial (Fin (d + 1)) ℂ, q.totalDegree ≤ L ∧ evalSph d q = Q := by
+    Q ∈ polySpace d L ↔
+      ∃ q : MvPolynomial (Fin (d + 1)) ℂ, q.totalDegree ≤ L ∧ evalSph d q = Q := by
   sorry
 
 theorem polySpace_mono {L M : ℕ} (h : L ≤ M) : polySpace d L ≤ polySpace d M := by sorry

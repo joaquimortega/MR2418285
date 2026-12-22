@@ -8,7 +8,7 @@ module
 public import EquivalentNorms.SpherePoly
 
 /-!
-# The surface measure: size of the balls and invariance under rotations (M11)
+# The surface measure: size of the balls and invariance under rotations (M13a)
 -/
 
 @[expose] public noncomputable section

@@ -8,7 +8,7 @@ module
 public import EquivalentNorms.Surface
 
 /-!
-# Relative density and harmonic measure (M12): Lemma 1.7
+# Relative density and harmonic measure (M17): Lemma 1.7
 -/
 
 @[expose] public noncomputable section

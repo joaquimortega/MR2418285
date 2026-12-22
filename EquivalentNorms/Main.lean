@@ -11,7 +11,7 @@ public import EquivalentNorms.Uncertainty
 public import EquivalentNorms.WeightedUniform
 
 /-!
-# Main theorems (M19): Theorem 1.5 and the theorem of the introduction
+# Main theorems (M22): Theorem 1.5 and the theorem of the introduction
 -/
 
 @[expose] public noncomputable section
@@ -35,16 +35,16 @@ theorem isLogvinenkoSereda_congr (hd : 1 ≤ d) {p q : ℝ} (hp : 1 ≤ p) (hq :
     (hE : ∀ L, MeasurableSet (E L)) : IsLogvinenkoSereda p μ E ↔ IsLogvinenkoSereda q μ E := by
   sorry
 
-/-- **Theorem of the introduction.** For the surface measure and `L ≥ 1`, the comparison of the `L^p`
-norms on `E_L` and on the sphere is equivalent to `inf h_z(E_L) > 0`, `1 - |z| = 1/L`. -/
+/-- **Theorem of the introduction.** For the surface measure and `L ≥ 1`, the comparison of the
+`L^p` norms on `E_L` and on the sphere is equivalent to `inf h_z(E_L) > 0`, `1 - |z| = 1/L`. -/
 theorem theorem_introduction (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) {E : ℕ → Set (Sph d)}
     (hE : ∀ L, MeasurableSet (E L)) :
     (∃ C : ℝ≥0, ∀ L, 1 ≤ L → LSBound p (surface d) C L (E L)) ↔
       ∃ α : ℝ, 0 < α ∧ ∀ L : ℕ, 1 ≤ L → ∀ z : EuclideanSpace ℝ (Fin (d + 1)),
         1 - ‖z‖ = 1 / (L : ℝ) → α ≤ harmonicMeasure z (E L) := by sorry
 
-/-- **Comparison of norms for `A_∞` weights** (end of Section 1): it holds for a weight `ω ≠ 0` of the
-class `A_∞` if and only if the sequence is relatively dense for the surface measure. -/
+/-- **Comparison of norms for `A_∞` weights** (end of Section 1): it holds for a weight `ω ≠ 0` of
+the class `A_∞` if and only if the sequence is relatively dense for the surface measure. -/
 theorem isLogvinenkoSereda_weightMeasure_iff (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) {w : Sph d → ℝ≥0}
     (hw : IsWeight w) (h : IsAInfty w) (h0 : weightMeasure w ≠ 0) {E : ℕ → Set (Sph d)}
     (hE : ∀ L, MeasurableSet (E L)) :

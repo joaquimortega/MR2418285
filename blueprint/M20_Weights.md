@@ -1,0 +1,97 @@
+# M20 Weights — `EquivalentNorms/Weights.lean`
+Depends on: M01, M13, M13a, M15. Paper: Definitions 1.6, 3.2 and the remarks after them.
+
+
+## Definitions
+```lean
+/-- **Reversed form of `A_∞`**: `ω(E) ≤ B₀ (σ(E)/σ(B))^β ω(B)` for `E ⊆ B`, without quotients. -/
+def IsAInftyRev (w : Sph d → ℝ≥0) : Prop :=
+  ∃ B₀ : ℝ≥0, ∃ β : ℝ, 0 < β ∧ ∀ (u : Sph d) (δ : ℝ), 0 < δ → ∀ E ⊆ cap u δ, MeasurableSet E →
+    surface d (cap u δ) ^ β * weightMeasure w E ≤
+      B₀ * surface d E ^ β * weightMeasure w (cap u δ)
+```
+
+## Statements and proofs
+
+### `IsAInfty.exists_isDoubling`
+```lean
+/-- An `A_∞` weight defines a doubling measure. -/
+theorem IsAInfty.exists_isDoubling (hd : 1 ≤ d) (h : IsAInfty w) :
+    ∃ D : ℝ≥0, IsDoubling D (weightMeasure w)
+```
+ `B = cap u 2δ`, `E = cap u δ` and `σ` doubling.
+
+### `IsAInftyRev.exists_isDoubling`
+```lean
+/-- The reversed condition implies doubling. -/
+theorem IsAInftyRev.exists_isDoubling (hd : 1 ≤ d) (hw : IsWeight w) (h : IsAInftyRev w) :
+    ∃ D : ℝ≥0, IsDoubling D (weightMeasure w)
+```
+
+`E = cap u δ \ cap u ((1-t)δ)`, `t` from `exists_surface_cap_diff_le` with `B₀η^β ≤ 1/2`: `ω(E) ≤ ½ω(cap u δ)`, finite, so `ω(cap u δ) ≤ 2ω(cap u ((1-t)δ))`; iterate `k` times, `(1-t)^k ≤ 1/2`: `D = 2^k`.
+
+### `isAInfty_iff_isAInftyRev`
+```lean
+/-- **Remark after Definition 1.6**: condition (7) is equivalent to the reversed one. -/
+theorem isAInfty_iff_isAInftyRev (hd : 1 ≤ d) (hw : IsWeight w) :
+    IsAInfty w ↔ IsAInftyRev w
+```
+
+Chordal balls are caps (`exists_ball_eq_cap`); both measures are `MDoubling` by the previous theorems. If `ω dσ = 0` both sides hold (`0 ≤ …`).
+(→) If `E ⊆ B`, `σ(E) ≤ ½σ(B)`, then `F = B\E` has `σ(F) ≥ ½σ(B)`, `ω(F) ≥ 2^{-β}B₀⁻¹ω(B)`, `ω(E) ≤ (1-2^{-β}/B₀)ω(B)`. `exists_rpow_bound` with `(ν,ω) = (σ, ωσ)`.
+(←) Choose `β' < 1` with `B₀(1-β')^β ≤ 1/2`. If `σ(E) > β'σ(B)`, `ω(B\E) ≤ ½ω(B)`, so `ω(E) ≥ ½ω(B) > ¼ω(B)`. So `ω(E) ≤ ¼ω(B)` implies `σ(E) ≤ β'σ(B)`. `exists_rpow_bound` with `(ν,ω) = (ωσ, σ)`: `ω(B)^γσ(E) ≤ Aω(E)^γσ(B)`; take the power `1/γ`. General `δ`: caps are balls (`exists_cap_eq_ball`).
+
+### `IsRHInfty.isAInftyRev`
+```lean
+/-- A weight of the class `RH_∞` satisfies the reversed condition with exponent `1`. -/
+theorem IsRHInfty.isAInftyRev (h : IsRHInfty w) : IsAInftyRev w
+```
+ Integrate `ω ≤ C ω(B)/σ(B)` over `E`: exponent `1`.
+
+### `IsRHInfty.isAInfty`
+```lean
+/-- `RH_∞ ⊆ A_∞`. -/
+theorem IsRHInfty.isAInfty (hd : 1 ≤ d) (hw : IsWeight w) (h : IsRHInfty w) : IsAInfty w
+```
+ The previous two.
+
+### `IsAInfty.exists_denseBound`
+```lean
+/-- Relative density for `σ` implies relative density for an `A_∞` weight, for one set and one
+degree. -/
+theorem IsAInfty.exists_denseBound (h : IsAInfty w) (r : ℝ) {ρ : ℝ≥0} (hρ : 0 < ρ) :
+    ∃ ρ' : ℝ≥0, 0 < ρ' ∧ ∀ (L : ℕ) (E : Set (Sph d)), MeasurableSet E →
+      DenseBound (surface d) r ρ L E → DenseBound (weightMeasure w) r ρ' L E
+```
+ `E∩B ⊆ B`: `ρ^βσ(B)^βω(B) ≤ σ(E∩B)^βω(B) ≤ B₀σ(B)^βω(E∩B)`; `0 < σ(B) < ∞`. For `L = 0` the scaled cap is the sphere, `= cap u 4`.
+
+### `isRelDense_weightMeasure_iff`
+```lean
+/-- **Remark after Definition 1.6**: for a weight `ω ≠ 0` of the class `A_∞`, relative density for
+`ω dσ` is the same as relative density for `σ`. -/
+theorem isRelDense_weightMeasure_iff (hd : 1 ≤ d) (hw : IsWeight w) (h : IsAInfty w)
+    (h0 : weightMeasure w ≠ 0) {E : ℕ → Set (Sph d)} (hE : ∀ L, MeasurableSet (E L)) :
+    IsRelDense (weightMeasure w) E ↔ IsRelDense (surface d) E
+```
+
+(←) previous. (→) `IsAInftyRev`: `ρσ(B)^βω(B) ≤ B₀σ(E∩B)^βω(B)` and `0 < ω(B) < ∞` as `ω dσ ≠ 0` is doubling.
+
+### `isRHInfty_iff_forall_reverseHolder`
+```lean
+/-- **Reverse Hölder inequalities** (after Definition 3.2): `ω ∈ RH_∞` if and only if the reverse
+Hölder inequality `(σ(B)⁻¹ ∫_B ω^s)^{1/s} ≤ C σ(B)⁻¹ ∫_B ω` holds for all `s > 1` with a constant
+`C` independent of `s`. -/
+theorem isRHInfty_iff_forall_reverseHolder (hw : IsWeight w) :
+    IsRHInfty w ↔ ∃ C : ℝ≥0, ∀ s : ℝ, 1 < s → ∀ (u : Sph d) (δ : ℝ), 0 < δ →
+      ((surface d (cap u δ))⁻¹ * ∫⁻ v in cap u δ, (w v : ℝ≥0∞) ^ s ∂(surface d)) ^ (1 / s) ≤
+        C * ((surface d (cap u δ))⁻¹ * ∫⁻ v in cap u δ, (w v : ℝ≥0∞) ∂(surface d))
+```
+
+(→) `ω ≤ Cω(B)/σ(B)` a.e. on `B`. (←) `m = σ(B)⁻¹ω(B)`; for `λ > Cm`, `S = {ω > λ}∩B`: `λ(σ(S)/σ(B))^{1/s} ≤ Cm` for all `s > 1`; if `σ(S) > 0`, `s → ∞` gives `λ ≤ Cm`. So `σ(S) = 0`; countably many `λ`.
+
+### `IsWeight.isFiniteMeasure`
+```lean
+theorem IsWeight.isFiniteMeasure (hw : IsWeight w) : IsFiniteMeasure (weightMeasure w)
+```
+
+The mass of `weightMeasure w` is `∫⁻ω dσ`.

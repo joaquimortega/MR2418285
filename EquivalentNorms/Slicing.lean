@@ -25,8 +25,8 @@ variable {d : ℕ}
 /-- Points of `ℝ^{d+1}`. -/
 local notation "𝔼" d => EuclideanSpace ℝ (Fin (d + 1))
 
-/-- **Slicing**: a set of positive density in `B(z, δ)` has positive linear density on an arc of a great
-circle that starts at `z`. -/
+/-- **Slicing**: a set of positive density in `B(z, δ)` has positive linear density on an arc of a
+great circle that starts at `z`. -/
 theorem exists_direction (hd : 1 ≤ d) : ∃ c : ℝ, 0 < c ∧ ∀ (z : Sph d) (δ : ℝ), 0 < δ →
     δ ≤ Real.pi → ∀ (E : Set (Sph d)) (η : ℝ≥0), MeasurableSet E →
       η * surface d (cap z δ) ≤ surface d (E ∩ cap z δ) → ∃ (b : 𝔼 d) (h : IsONPair (z : 𝔼 d) b),

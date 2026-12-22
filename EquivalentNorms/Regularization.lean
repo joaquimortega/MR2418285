@@ -11,8 +11,8 @@ public import EquivalentNorms.Surface
 /-!
 # Regularization of a doubling measure (M08)
 
-The two results of F. Dai (J. Funct. Anal. 235 (2006)) quoted in the proof of Proposition 2.2, for all
-doubling measures: Corollary 3.4 and Lemma 4.6.
+The two results of F. Dai (J. Funct. Anal. 235 (2006)) quoted in the proof of Proposition 2.2, for
+all doubling measures: Corollary 3.4 and Lemma 4.6.
 -/
 
 @[expose] public noncomputable section
