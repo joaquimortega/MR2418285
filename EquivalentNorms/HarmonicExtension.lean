@@ -155,7 +155,9 @@ theorem exists_harmonic_extension {L : ℕ} {Q : C(Sph d, ℂ)} (hQ : Q ∈ poly
   have h : (⨆ l ≤ L, harmonicSpace d l) ≤
       (MvPolynomial.restrictTotalDegree (Fin (d + 1)) ℂ L ⊓
         LinearMap.ker MvPolynomial.laplacian).map (evalSph d).toLinearMap := by
-    refine iSup₂_le fun l hl ↦ Submodule.map_mono fun p hp ↦ ?_
+    refine iSup₂_le fun l hl ↦ ?_
+    rw [harmonicSpace_eq_map]
+    refine Submodule.map_mono fun p hp ↦ ?_
     rw [MvPolynomial.mem_harmonicSubmodule_iff] at hp
     exact ⟨(MvPolynomial.mem_restrictTotalDegree _ _ _).2 (hp.1.totalDegree_le.trans hl), hp.2⟩
   rw [polySpace_eq_iSup] at hQ

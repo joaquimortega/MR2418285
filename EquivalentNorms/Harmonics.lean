@@ -55,9 +55,11 @@ theorem polySpace_eq_iSup (d L : ℕ) : polySpace d L = ⨆ l ≤ L, harmonicSpa
     rw [← hh, map_sum]
     refine Submodule.sum_mem _ fun k _ ↦ ?_
     rw [map_mul, map_pow, evalSph_normSq, one_pow, one_mul]
-    exact Submodule.mem_iSup_of_mem (e - 2 * (k : ℕ)) (Submodule.mem_iSup_of_mem (by omega)
-      (Submodule.mem_map_of_mem (h k).property))
-  · obtain ⟨q, hq, rfl⟩ := Submodule.mem_map.1 hQ
+    refine Submodule.mem_iSup_of_mem (e - 2 * (k : ℕ)) (Submodule.mem_iSup_of_mem (by omega) ?_)
+    rw [harmonicSpace_eq_map]
+    exact Submodule.mem_map_of_mem (h k).property
+  · rw [harmonicSpace_eq_map] at hQ
+    obtain ⟨q, hq, rfl⟩ := Submodule.mem_map.1 hQ
     exact mem_polySpace.2 ⟨q, (MvPolynomial.mem_harmonicSubmodule_iff.1 hq).1.totalDegree_le.trans
       hl, rfl⟩
 
@@ -231,6 +233,7 @@ theorem harmonicL2_isOrtho (hd : 1 ≤ d) {l m : ℕ} (hlm : l ≠ m) :
   intro f hf g hg
   obtain ⟨F, hF, rfl⟩ := Submodule.mem_map.1 hf
   obtain ⟨G, hG, rfl⟩ := Submodule.mem_map.1 hg
+  rw [harmonicSpace_eq_map] at hF hG
   obtain ⟨p, hp, rfl⟩ := Submodule.mem_map.1 hF
   obtain ⟨q, hq, rfl⟩ := Submodule.mem_map.1 hG
   simp only [ContinuousLinearMap.coe_coe, AlgHom.toLinearMap_apply]
@@ -279,7 +282,7 @@ theorem topologicalClosure_iSup_harmonicL2 (d : ℕ) :
   exact Submodule.mem_map_of_mem hq
 
 instance (d l : ℕ) : FiniteDimensional ℂ (harmonicL2 d l) := by
-  unfold harmonicL2 harmonicSpace; infer_instance
+  unfold harmonicL2; rw [harmonicSpace_eq_map]; infer_instance
 
 /-- **Expansion in spherical harmonics**: `f = ∑ P_ℓ(f)` in `L²(σ)`. -/
 theorem hasSum_starProjection_harmonicL2 (hd : 1 ≤ d) (f : Lp ℂ 2 (surface d)) :

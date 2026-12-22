@@ -62,9 +62,19 @@ def polySpace (d L : ℕ) : Submodule ℂ C(Sph d, ℂ) :=
   (MvPolynomial.restrictTotalDegree (Fin (d + 1)) ℂ L).map (evalSph d).toLinearMap
 
 /-- The space `ℋ_ℓ` of the spherical harmonics of degree `ℓ`: restrictions to the sphere of the
-harmonic homogeneous polynomials of degree `ℓ`. -/
+homogeneous polynomials `p` of degree `ℓ` that are harmonic, `∑ᵢ ∂²p/∂Xᵢ² = 0`. -/
 def harmonicSpace (d l : ℕ) : Submodule ℂ C(Sph d, ℂ) :=
-  (MvPolynomial.harmonicSubmodule (Fin (d + 1)) ℂ l).map (evalSph d).toLinearMap
+  (MvPolynomial.homogeneousSubmodule (Fin (d + 1)) ℂ l ⊓
+    LinearMap.ker (∑ i, (MvPolynomial.pderiv i).toLinearMap ∘ₗ
+      (MvPolynomial.pderiv i).toLinearMap)).map (evalSph d).toLinearMap
+
+/-- `harmonicSpace` in terms of the harmonic polynomials of Tau Ceti. -/
+theorem harmonicSpace_eq_map (d l : ℕ) : harmonicSpace d l =
+    (MvPolynomial.harmonicSubmodule (Fin (d + 1)) ℂ l).map (evalSph d).toLinearMap := by
+  unfold harmonicSpace
+  congr 1
+  ext p
+  simp [MvPolynomial.mem_harmonicSubmodule_iff, MvPolynomial.laplacian_apply]
 
 /-- `μ` is **doubling** with constant `D`: `μ(B(u, 2δ)) ≤ D μ(B(u, δ))` (Definition 1.2). -/
 def IsDoubling (D : ℝ≥0) (μ : Measure (Sph d)) : Prop :=
