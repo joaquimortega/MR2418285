@@ -13,12 +13,12 @@ def quadric (N : 𝔼 d) (κ : ℝ) : Set (𝔼 d) := {y | 2 * inner ℝ y N + �
 
 ### `exists_ball_ne_zero_of_analyticOnNhd`
 ```lean
-/-- **Zeros of analytic functions are porous points.** If `g` is analytic on a connected open set
-`Ω` of a finite-dimensional space and `g ≠ 0` somewhere, then near a point `x` of `Ω`, at every
+/-- **Zeros of analytic functions are porous points.** If `g` is analytic on a connected set
+`Ω` of a normed space and `g ≠ 0` somewhere, then near a point `x` of `Ω`, at every
 small scale `s`, there is a ball of radius `c s` at distance at most `s` from `x` where `g` has no
 zeros. -/
 theorem exists_ball_ne_zero_of_analyticOnNhd {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [FiniteDimensional ℝ F] {g : F → ℂ} {Ω : Set F} (hΩ : IsOpen Ω) (hc : IsPreconnected Ω)
+    {g : F → ℂ} {Ω : Set F} (hc : IsPreconnected Ω)
     (hg : AnalyticOnNhd ℝ g Ω) {w₀ x : F} (hw₀ : w₀ ∈ Ω) (hne : g w₀ ≠ 0) (hx : x ∈ Ω) :
     ∃ c s₀ : ℝ, 0 < c ∧ 0 < s₀ ∧ ∀ s, 0 < s → s < s₀ → ∃ y, dist y x ≤ s ∧
       ∀ z ∈ ball y (c * s), g z ≠ 0
@@ -55,5 +55,5 @@ theorem measure_zeroSet_eq_zero (hd : 1 ≤ d) {N : 𝔼 d} (hN : ‖N‖ = 1) {
 ```
 
 Let `F = {y ∈ quadric | ‖y‖ ≤ 1, f y = 0}`; `m` of the complement of the quadric is `0`, so it is enough to see `m F = 0`. Split off the antipodal point `a` (`κ‖a‖ = 2`, then `a = -(2/κ)N` by equality in Cauchy-Schwarz).
-(i) `F₁ = F \ {a}`. By Besicovitch, for `m`-a.e. `x ∈ F₁`, `m(F₁ ∩ closedBall x s)/m(closedBall x s) → 1` as `s → 0⁺`; in particular `m(closedBall x s) > 0` for small `s` (otherwise the quotient is `0/0 = 0`). By the previous theorem with scale `s/2` there are `y ∈ quadric`, `dist y x ≤ s/2`, and `ball y (cs/2) ∩ F₁ = ∅`; may assume `c ≤ 1`, so `ball y (cs/2) ⊆ closedBall x s`. For small `s`, `‖y‖ ≤ 5/4`, and by `hdoub`, iterated, `m(closedBall x s) ≤ m(ball y (2s)) ≤ A^k m(closedBall y (cs/4)) ≤ A^k m(ball y (cs/2))`, where `2^k ≥ 8/c`. (Iteration: `m(ball y (2t)) ≤ A m(closedBall y t) ≤ A m(ball y (2·(3t/4)))`, or use `closedBall y t ⊆ ball y (2·(t·3/4))`; a factor `3/2` is gained at each step, so take `(3/2)^k ≥ 8/c`.) So the quotient is `≤ 1 - A^{-k}`: contradiction, unless no such `x` exists, that is `m F₁ = 0`.
-(ii) `m {a} = 0`: the same argument with `F₁ = {a}`: for small `s` there is `y ∈ quadric` with `dist y a = s/2`, or `s/4 ≤ dist y a ≤ s/2` (`d ≥ 1`: the quadric is a sphere of dimension `d ≥ 1` and radius `1/κ`), and `ball y (s/4) ∌ a`.
+(i) `F₁ = {y ∈ F | κ‖y‖ ≠ 2}` (`= F \ {a}`). It is measurable, which is needed to pick a point of `F₁` from `∀ᵐ x ∂m.restrict F₁` (`ae_restrict_mem`): `{y ∈ closedBall 0 1 | f y = 0}` is closed, as `f` is continuous on the closed ball, and the quadric is closed. By Besicovitch, for `m`-a.e. `x ∈ F₁`, `m(F₁ ∩ closedBall x s)/m(closedBall x s) → 1` as `s → 0⁺`; in particular `m(closedBall x s) > 0` for small `s` (otherwise the quotient is `0/0 = 0`). By the previous theorem with scale `s/2` there are `y ∈ quadric`, `dist y x ≤ s/2`, and `ball y (cs/2) ∩ F₁ = ∅`; may assume `c ≤ 1`, so `ball y (cs/2) ⊆ closedBall x s`. For small `s`, `‖y‖ ≤ 5/4`. For `t ≤ s₁`, `hdoub` gives `m(ball y (2t)) ≤ A m(closedBall y t) ≤ A m(ball y (2·(2t/3)))`, as `t < 4t/3`. Iterating, `m(closedBall x s) ≤ m(ball y (2s)) ≤ A^k m(ball y (2(2/3)^k s)) ≤ A^k m(ball y (cs/2))` if `(3/2)^k ≥ 4/c`. So the quotient is `≤ 1 - A^{-k}`: contradiction, unless no such `x` exists, that is `m F₁ = 0`.
+(ii) `m {a} = 0`: the same argument with `F₁ = {a}`. The point: a unit vector `e ⟂ N` (`d ≥ 1`), `y = -(1/κ)N + (1/κ)(-cos θ N + sin θ e) ∈ quadric N κ`, `dist y a = (2/κ)sin(θ/2)`; for `κs ≤ 4` choose `sin(θ/2) = κs/4`, so `dist y a = s/2` and `a ∉ ball y (s/4)`.

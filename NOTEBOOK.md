@@ -3,9 +3,9 @@
 Pages refer to the published PDF (IMRN 2008, rnm154). "Corrected in `fixed/`" marks what changes in the corrected version.
 
 ## 1. Errors and gaps in the paper
-1. **Proposition 2.2, last step (gap, repaired).** The proof says that the support of the limit measure lies in a real analytic submanifold and that a doubling measure does not charge it. The zero set of a harmonic function on the sphere or plane need not be a submanifold, and doubling measures may charge rectifiable curves, so more is needed than smoothness. Repair (module ZeroSet): each zero of a real analytic function that is not identically zero is a *porous point* of the zero set (look at the first nonzero homogeneous Taylor term). By the Besicovitch density theorem and doubling, the zero set is null.
+1. **Proposition 2.2, last step (gap, repaired).** The proof treats only the case in which the limit measure lies on a real analytic submanifold ("the worst case"). The zero set of a real analytic function may be singular, and the reduction to submanifolds (for example by a stratification of analytic sets) is not given. Here it is avoided (module ZeroSet): each zero of a real analytic function that is not identically zero is a *porous point* of the zero set (look at the first nonzero homogeneous Taylor term), and by the Besicovitch density theorem and doubling the zero set is null.
 2. **Proposition 2.2, blow-up.** The degrees `L_n` of the contradicting sequence may stay bounded. Then the rescaled spheres do not flatten, and the limit surface is a sphere `2⟨y,N⟩ + κ|y|² = 0`, `κ = lim r/L_n`, not a plane. The proof here treats all `κ ≥ 0` together.
-3. **Proposition 2.2, mass at the boundary.** The limit of the measures on `E_n ∩ B(z_n, r/L_n)` may charge the boundary of the unit ball, so the functions `f_n` must converge uniformly up to it. For this the mean in the definition of the set `A` is taken over the ball of radius `2r/L`.
+3. **Proposition 2.2, mass at the boundary.** The limit of the measures on `E_n ∩ B(z_n, r/L_n)` may charge the boundary of the unit ball, so the functions `f_n` must converge uniformly up to it. The simplest remedy, used here, is to take the mean in the definition of the set `A` over the ball of radius `2r/L`; nothing else in the argument changes.
 4. **Inequality (4).** The lower bound is false for `r > π`, where the balls are the whole sphere (`growth_printed_false`). It holds for `r ≤ π`. Later in the text the exponents `γ` and `1/γ` are interchanged.
 5. **Proposition 2.1, order of the constants.** The implicit constants depend on the power `ℓ`, so `ℓ` must be chosen first (from the doubling constant), then `r`, then `R`.
 6. **Lemma 1.7.** The dyadic sum is `∑ 2^{-j}`, not `∑ 2^{-dj}`.
@@ -20,6 +20,8 @@ Pages refer to the published PDF (IMRN 2008, rnm154). "Corrected in `fixed/`" ma
 ## 2. Changes with respect to the paper
 * (3) is only used as an upper bound; this bound is proved from the differential equation (Sonin's functions).
 * Proposition 2.1: for a given `L` the test function is a power `M` of the kernel of degree `⌊L/M⌋`; the paper passes through `E_{ℓL}, E_{ℓL+1}, …`.
+* Proposition 2.2: inequality (9) is applied to `M = QR`, and `R^p ∼ μ_L` is used only at the end; the monotonicity of the means comes from the Poisson kernel instead of the subharmonicity of `|h|^p`.
+* Propositions 2.1, 2.2 and Theorem 1.5 hold for arbitrary sets `E_L` (with the outer measure), so measurability is not assumed.
 * Theorem 3.1: Bernstein's inequality without the sharp constant, so `1 - 1/(16L)` in place of `1 - 1/(4L)`.
 * Constants depend only on `d`, `p`, `r`, `ρ` and the doubling constant, for one set and one degree; the statements for sequences follow.
 

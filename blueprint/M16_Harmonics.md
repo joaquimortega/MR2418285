@@ -55,4 +55,4 @@ theorem hasSum_starProjection_harmonicL2 (hd : 1 ≤ d) (f : Lp ℂ 2 (surface d
     HasSum (fun l ↦ (harmonicL2 d l).starProjection f) f
 ```
 
-`OrthogonalFamily` from `harmonicL2_isOrtho`, `IsHilbertSum.mkInternal` or `OrthogonalFamily.hasSum_…projection` with the dense span.
+`OrthogonalFamily` from `harmonicL2_isOrtho`, `IsHilbertSum.mkInternal` with the dense span, `IsHilbertSum.hasSum_linearIsometryEquiv_symm`: `f = ∑ w_l`, `w_l ∈ harmonicL2 d l`; by continuity of `starProjection` and orthogonality `P_l f = w_l`.

@@ -65,9 +65,13 @@ theorem exists_lintegral_evalE_smul_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (
 For `t ≤ 1` it is the previous theorem with `C = 1`. For `t > 1`:
 Let `q` be harmonic of degree `≤ L`, `G(s)(u) = h(e^s u)`, `H(s) = e^{(d-1)s/2}G(s)`. `G'' + (d-1)G' = -½∑_{i,j} D_{ij}²G`: for `q` homogeneous of degree `l`, `G = e^{ls}q(u)` and `½∑ D_{ij}² q = -l(l+d-1)q` (`sum_angDeriv_angDeriv`); in general decompose `q` in homogeneous components, which are harmonic. So `H'' = ((d-1)²/4) H - ½∑ D_{ij}² H`.
 Taylor: `H(s) = 2H(0) - H(-s) + ∫_0^s (s-τ)(H''(τ) + H''(-τ))dτ`.
-In `L^p(σ)` (norm `N`): `H(±τ)` is the restriction of a polynomial of degree `≤ L`, so by `exists_lintegral_angDeriv_le`, twice, `N(H''(τ)) ≤ B L² N(H(τ))`, `B` depending on `d`, `p`. For `s ≤ s₀ = b/L ≤ 1`: `N(H(-s)) ≤ N(H(0))` by monotonicity. Let `X = sup_{[-s₀,s₀]} N(H)`, finite. Minkowski's integral inequality: `X ≤ 3N(H(0)) + s₀² B L² X = 3N(H(0)) + b²B X`; with `b² B ≤ 1/2`, `X ≤ 6 N(H(0))`. So `N(G(s)) ≤ 6 N(G(0))` for `0 ≤ s ≤ b/L`.
-To avoid Minkowski for `lintegral`, work with `p`-th powers: `|x+y+z|^p ≤ 3^p(|x|^p+|y|^p+|z|^p)` and `|∫_0^s F|^p ≤ s^{p-1}∫_0^s|F|^p`, then Tonelli; the smallness of `b` is chosen accordingly.
-Iterate `k = ⌈r/b⌉` times, applied to `q(e^{s}·)`, which is again harmonic of degree `≤ L`: `log(1+r/L) ≤ r/L ≤ k b/L`. `C = 6^{pk}`-like.
+Cut the proof into private lemmas:
+(a) *Rescaling.* `q_t := ∑_{l ≤ L} t^l • homogeneousComponent l q` has degree `≤ L`, `evalE q_t x = evalE q (t • x)` and `q_t.laplacian = 0`, since `(homogeneousComponent (l+2) q).laplacian = homogeneousComponent l q.laplacian`. For this copy `MvPolynomial.homogeneousComponent_pderiv` (three lines) from `TauCeti/RingTheory/MvPolynomial/Homogeneous/PDeriv.lean` as a private helper with a provenance line: that file is not compiled in the store. Degrees `0`, `1`: `IsHomogeneous.laplacian_eq_zero_of_le_one`.
+(b) `H_u'' = ((d-1)²/4)H_u - ½∑_{i,j}(D_{ij}²H)_u` for `H_u(s) = e^{(d-1)s/2}evalE q (e^s u)`.
+(c) `H(s) = 2H(0) - H(-s) + ∫_0^s(s-τ)(H''(τ)+H''(-τ))dτ` for a `C²` function `ℝ → ℂ`.
+(d) `∫|H''(τ)|^p dσ ≤ B₁L^{2p}∫|H(τ)|^p dσ` for all real `τ`, `B₁ = B₁(d,p)`: `exists_lintegral_angDeriv_le` twice, for `q_{e^τ}`.
+(e) *One step.* `s₀ = b/L`, `X = sup_{0≤s≤s₀}∫|H(s)|^p dσ < ∞` (continuity, compactness), `N₀ = ∫|H(0)|^p dσ`. On `[-s₀,0]` the integral is `≤ N₀` by monotonicity. By (c), Hölder in `τ` and Tonelli, `X ≤ 3^p(2^p+1)N₀ + 3^p2^{p+1}b^{2p}B₁X`. Take `b ≤ 1` with `3^p2^{p+1}b^{2p}B₁ ≤ 1/2`: `X ≤ C₁N₀`, `C₁ = 2·3^p(2^p+1)`.
+(f) *Iteration* `k = ⌈r/b⌉` times with (a): `log(1+r/L) ≤ r/L ≤ kb/L`. `C = C₁^k`; `C = 1` for `t ≤ 1` (`C₁ ≥ 1`).
 
 ### `exists_lintegral_shell_le`
 ```lean

@@ -105,11 +105,11 @@ theorem WeakLim.lintegral_eq_zero {τ : ℕ → Measure (𝔼 d)} {τ' : Measure
 
 /-- **Weak limits of the rescaled measures**: the limit `m` of the measures and the limit `τ ≤ m` of
 their restrictions to the sets `E_n`. -/
-theorem exists_limit_measures (hd : 1 ≤ d) (D : ℝ≥0) {r : ℝ} {ρ : ℝ≥0} (hρ : 0 < ρ) {N : 𝔼 d}
+theorem exists_limit_measures (D : ℝ≥0) {r : ℝ} {ρ : ℝ≥0} (hρ : 0 < ρ) {N : 𝔼 d}
     (hN : ‖N‖ = 1) {μ : ℕ → Measure (Sph d)} [∀ n, IsFiniteMeasure (μ n)] (h0 : ∀ n, μ n ≠ 0)
     (hμ : ∀ n, MDoubling D (μ n)) {T : ℕ → (𝔼 d) ≃ₗᵢ[ℝ] (𝔼 d)} {z : ℕ → Sph d}
     (hT : ∀ n, T n N = z n) {s : ℕ → ℝ} (hs : ∀ n, 0 < s n) (hsr : ∀ n, s n ≤ r)
-    {E : ℕ → Set (Sph d)} (hE : ∀ n, MeasurableSet (E n))
+    {E : ℕ → Set (Sph d)}
     (hdense : ∀ n, ρ * μ n (ball (z n) (s n)) ≤ μ n (E n ∩ ball (z n) (s n))) :
     ∃ (φ : ℕ → ℕ) (κ : ℝ) (m τ : Measure (𝔼 d)) (A : ℝ≥0), StrictMono φ ∧ 0 ≤ κ ∧
       IsFiniteMeasure m ∧ m (quadric N κ)ᶜ = 0 ∧
@@ -117,7 +117,6 @@ theorem exists_limit_measures (hd : 1 ≤ d) (D : ℝ≥0) {r : ℝ} {ρ : ℝ�
         m (ball y (2 * t)) ≤ A * m (closedBall y t)) ∧
       τ ≤ m ∧ τ (closedBall 0 1)ᶜ = 0 ∧ τ ≠ 0 ∧
       ∀ (g : ℕ → (𝔼 d) → ℝ) (g' : (𝔼 d) → ℝ), ContinuousOn g' (closedBall 0 1) →
-        (∀ n y, 0 ≤ g n y) →
         TendstoUniformlyOn g g' Filter.atTop (closedBall 0 1) →
         Filter.liminf (fun n ↦ (μ (φ n) (ball (z (φ n)) (s (φ n))))⁻¹ *
           ∫⁻ v in E (φ n) ∩ ball (z (φ n)) (s (φ n)),
@@ -129,9 +128,9 @@ theorem exists_limit_measures (hd : 1 ≤ d) (D : ℝ≥0) {r : ℝ} {ρ : ℝ�
 of `|h|^p` over the ball of radius `2s`, and `E` has density at least `ρ` in the ball `B(z, s)` of
 the sphere, then `|h(z)|^p` is controlled by the mean over `E ∩ B(z, s)`. The constant does not
 depend on the measure, the radius `s ≤ r`, the set, the point and the function. -/
-theorem exists_key_estimate (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (D : ℝ≥0) {r : ℝ} (hr : 0 < r)
+theorem exists_key_estimate (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (D : ℝ≥0) {r : ℝ}
     {ρ ε : ℝ≥0} (hρ : 0 < ρ) (hε : 0 < ε) : ∃ C : ℝ≥0, ∀ (μ : Measure (Sph d)) [IsFiniteMeasure μ],
-      MDoubling D μ → ∀ s : ℝ, 0 < s → s ≤ r → ∀ (E : Set (Sph d)) (z : Sph d), MeasurableSet E →
+      MDoubling D μ → ∀ s : ℝ, 0 < s → s ≤ r → ∀ (E : Set (Sph d)) (z : Sph d),
         ρ * μ (ball z s) ≤ μ (E ∩ ball z s) → ∀ h : (𝔼 d) → ℂ,
           InnerProductSpace.HarmonicOnNhd h (ball (z : 𝔼 d) (2 * s)) →
           ε * ⨍⁻ x in ball (z : 𝔼 d) (2 * s), ‖h x‖ₑ ^ p ≤ ‖h z‖ₑ ^ p →

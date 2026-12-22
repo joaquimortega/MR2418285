@@ -25,7 +25,7 @@ variable {d : ℕ}
 /-- **Corollary 1.1**, for relatively dense sets. The function `P ℓ` is the projection of `f` on the
 spherical harmonics of degree `ℓ`. -/
 theorem exists_lintegral_le_add_tsum (hd : 1 ≤ d) {r : ℝ} (hr : 0 < r) {ρ : ℝ≥0} (hρ : 0 < ρ) :
-    ∃ C : ℝ≥0, ∀ (L : ℕ) (E : Set (Sph d)), MeasurableSet E → DenseBound (surface d) r ρ L E →
+    ∃ C : ℝ≥0, ∀ (L : ℕ) (E : Set (Sph d)), DenseBound (surface d) r ρ L E →
       ∀ f : Lp ℂ 2 (surface d), ∫⁻ u, ‖f u‖ₑ ^ 2 ∂(surface d) ≤
         C * (∫⁻ u in E, ‖f u‖ₑ ^ 2 ∂(surface d) +
           ∑' l : {l : ℕ // L < l}, ‖(harmonicL2 d l).starProjection f‖ₑ ^ 2) := by sorry

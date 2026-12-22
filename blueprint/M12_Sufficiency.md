@@ -29,13 +29,14 @@ theorem exists_lintegral_compl_lueckingSet_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 �
 /-- **Proposition 2.2** for one set and one degree, in chordal balls. -/
 theorem exists_lsBound_of_dense_ball (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (D : ℝ≥0) {r : ℝ}
     (hr : 0 < r) {ρ : ℝ≥0} (hρ : 0 < ρ) : ∃ C : ℝ≥0, ∀ (μ : Measure (Sph d)) [IsFiniteMeasure μ],
-      MDoubling D μ → ∀ L : ℕ, 1 ≤ L → ∀ E : Set (Sph d), MeasurableSet E →
+      MDoubling D μ → ∀ L : ℕ, 1 ≤ L → ∀ E : Set (Sph d),
         (∀ u : Sph d, ρ * μ (ball u (r / L)) ≤ μ (E ∩ ball u (r / L))) → LSBound p μ C L E
 ```
 
 `μ = 0` is trivial. Let `Q ∈ Π_L`; `R ∈ Π_L` with `R^p ∼ μ_L` (`exists_polynomial_equiv_regDensity`), `M = QR ∈ Π_{2L}`, `q` its harmonic extension, of degree `≤ 2L`, `h = evalE q`.
+`E` and `A` need not be measurable: `lintegral_union_le` for `A ∪ Aᶜ`; `setLIntegral_mono` with the measurable majorants `z ↦ ε⨍_{B(z,s)}|h|^p` and `z ↦ μ(B(z,s))⁻¹∫_{E∩B(z,s)}|M|^p dμ` (Tonelli, `measurable_measure_ball`); `∫⁻_{E∩B} f dμ = ∫⁻ 1_B f d(μ.restrict E)` for every `E`, and Tonelli for `σ` and `μ.restrict E`.
 1. `∫|Q|^p dμ ≤ C∫|Q|^pμ_L dσ ≤ C∫|M|^p dσ` (`exists_lintegral_regDensity_equiv`).
-2. The previous lemma with `L' = 2L` and `r' = 4r`: the averaging radius is `4r/(2L) = 2r/L`. Take `ε` with `Cε ≤ 1/2`; as `∫|M|^p dσ < ∞`, `∫|M|^p dσ ≤ 2∫_A|M|^p dσ`, `A = lueckingSet p ε (2r/L) h`.
+2. The previous lemma with `L' = 2L` and `r' = 4r`: the averaging radius is `4r/(2L) = 2r/L`. Take `ε = 1/(2(C+1))`; as `∫|M|^p dσ < ∞`, `∫|M|^p dσ ≤ 2∫_A|M|^p dσ`, `A = lueckingSet p ε (2r/L) h`.
 3. For `z ∈ A`, `exists_key_estimate` with `s = r/L ≤ r`: `|M(z)|^p μ(B(z,s)) ≤ C∫_{E∩B(z,s)}|M|^p dμ`.
 4. Divide by `μ(B(z,s)) ∈ (0,∞)`, integrate in `dσ(z)`, Tonelli: `∫_A|M|^p dσ ≤ C∫_E|M(v)|^p [∫_{B(v,s)}dσ(z)/μ(B(z,s))] dμ(v)`. (`MDoubling.lintegral_indicator_div_measure_ball_le` is the same computation.) For `z ∈ B(v,s)`, `μ(B(v,s)) ≤ Dμ(B(z,s))`, so the bracket is `≤ Dσ(B(v,s))/μ(B(v,s)) ≤ C_r σ(B(v,1/L))/μ(B(v,1/L)) = C_r μ_L(v)⁻¹` (doubling of `μ` and size of the balls, `r` fixed). And `|M(v)|^p = |Q(v)|^pR(v)^p ≤ C|Q(v)|^pμ_L(v)`. So `∫_A|M|^p dσ ≤ C∫_E|Q|^p dμ`.
 
@@ -46,7 +47,7 @@ theorem exists_lsBound_of_dense_ball (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (D 
 doubling constant. -/
 theorem proposition2_2 (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (D : ℝ≥0) {r : ℝ} (hr : 0 < r) {ρ : ℝ≥0}
     (hρ : 0 < ρ) : ∃ C : ℝ≥0, ∀ (μ : Measure (Sph d)) [IsFiniteMeasure μ], IsDoubling D μ →
-      ∀ (L : ℕ) (E : Set (Sph d)), MeasurableSet E → DenseBound μ r ρ L E → LSBound p μ C L E
+      ∀ (L : ℕ) (E : Set (Sph d)), DenseBound μ r ρ L E → LSBound p μ C L E
 ```
 
-`L ≥ 1`: `μ` is `MDoubling`, `DenseBound.ball`, previous theorem. `L = 0`: `Q` is constant (`exists_eq_const_of_mem_polySpace_zero`) and `ρμ(univ) ≤ μ(E)`: `C = ρ⁻¹`. Take the maximum.
+`L ≥ 1`: let `D' = max D 1`; apply the previous theorem with the doubling constant `D²` (`IsDoubling.mDoubling`) and the density `ρ/D' > 0` (`DenseBound.ball` gives `ρμ(ball) ≤ Dμ(E∩ball)`); these are fixed before `μ`. `L = 0`: `Q` is constant (`exists_eq_const_of_mem_polySpace_zero`) and `ρμ(univ) ≤ μ(E)`: `C = ρ⁻¹`. Take the maximum.

@@ -39,7 +39,7 @@ theorem exists_lintegral_compl_lueckingSet_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 �
 /-- **Proposition 2.2** for one set and one degree, in chordal balls. -/
 theorem exists_lsBound_of_dense_ball (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (D : ℝ≥0) {r : ℝ}
     (hr : 0 < r) {ρ : ℝ≥0} (hρ : 0 < ρ) : ∃ C : ℝ≥0, ∀ (μ : Measure (Sph d)) [IsFiniteMeasure μ],
-      MDoubling D μ → ∀ L : ℕ, 1 ≤ L → ∀ E : Set (Sph d), MeasurableSet E →
+      MDoubling D μ → ∀ L : ℕ, 1 ≤ L → ∀ E : Set (Sph d),
         (∀ u : Sph d, ρ * μ (ball u (r / L)) ≤ μ (E ∩ ball u (r / L))) → LSBound p μ C L E := by
   sorry
 
@@ -48,7 +48,7 @@ theorem exists_lsBound_of_dense_ball (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (D 
 doubling constant. -/
 theorem proposition2_2 (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) (D : ℝ≥0) {r : ℝ} (hr : 0 < r) {ρ : ℝ≥0}
     (hρ : 0 < ρ) : ∃ C : ℝ≥0, ∀ (μ : Measure (Sph d)) [IsFiniteMeasure μ], IsDoubling D μ →
-      ∀ (L : ℕ) (E : Set (Sph d)), MeasurableSet E → DenseBound μ r ρ L E → LSBound p μ C L E := by
+      ∀ (L : ℕ) (E : Set (Sph d)), DenseBound μ r ρ L E → LSBound p μ C L E := by
   sorry
 
 end ENS

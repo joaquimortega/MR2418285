@@ -33,12 +33,12 @@ local notation "𝔼" d => EuclideanSpace ℝ (Fin (d + 1))
 `κ = 0`). -/
 def quadric (N : 𝔼 d) (κ : ℝ) : Set (𝔼 d) := {y | 2 * inner ℝ y N + κ * ‖y‖ ^ 2 = 0}
 
-/-- **Zeros of analytic functions are porous points.** If `g` is analytic on a connected open set
-`Ω` of a finite-dimensional space and `g ≠ 0` somewhere, then near a point `x` of `Ω`, at every
+/-- **Zeros of analytic functions are porous points.** If `g` is analytic on a connected set
+`Ω` of a normed space and `g ≠ 0` somewhere, then near a point `x` of `Ω`, at every
 small scale `s`, there is a ball of radius `c s` at distance at most `s` from `x` where `g` has no
 zeros. -/
 theorem exists_ball_ne_zero_of_analyticOnNhd {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [FiniteDimensional ℝ F] {g : F → ℂ} {Ω : Set F} (hΩ : IsOpen Ω) (hc : IsPreconnected Ω)
+    {g : F → ℂ} {Ω : Set F} (hc : IsPreconnected Ω)
     (hg : AnalyticOnNhd ℝ g Ω) {w₀ x : F} (hw₀ : w₀ ∈ Ω) (hne : g w₀ ≠ 0) (hx : x ∈ Ω) :
     ∃ c s₀ : ℝ, 0 < c ∧ 0 < s₀ ∧ ∀ s, 0 < s → s < s₀ → ∃ y, dist y x ≤ s ∧
       ∀ z ∈ ball y (c * s), g z ≠ 0 := by sorry
