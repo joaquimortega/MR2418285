@@ -244,12 +244,12 @@ theorem isAInfty_iff_isAInftyRev (hd : 1 ≤ d) (hw : IsWeight w) :
     have hc0 : 0 < c := div_pos (NNReal.rpow_pos (by norm_num)) (pos_iff_ne_zero.2 hB0)
     obtain ⟨A, γ, hγ, H⟩ := exists_rpow_bound (X := Sph d) (max Dσ (Dω ^ 2))
       (α := 2⁻¹) (β := 1 - c) (by norm_num) (tsub_lt_self one_pos hc0)
-    refine ⟨A, γ, hγ, fun u δ hδ E hE hEm ↦ ?_⟩
+    refine ⟨A, γ, hγ, fun u δ hδ E hE _ ↦ ?_⟩
     obtain ⟨δ', hδ', hb⟩ := exists_cap_eq_ball (d := d) hδ
     rw [hb u] at hE ⊢
     refine H (surface d) (weightMeasure w) (hDσ.mono (le_max_left _ _))
       (hDω.mDoubling.mono (le_max_right _ _)) (fun v r hr F hF hFm hsmall ↦ ?_)
-      u δ' hδ' E hE hEm
+      u δ' hδ' E hE
     obtain ⟨r', hr', hcap⟩ := exists_ball_eq_cap (d := d) hr
     rw [hcap v] at hF hsmall ⊢
     set B := cap v r' with hBdef
@@ -297,13 +297,13 @@ theorem isAInfty_iff_isAInftyRev (hd : 1 ≤ d) (hw : IsWeight w) :
     obtain ⟨A, γ, hγ, H⟩ := exists_rpow_bound (X := Sph d) (max Dσ (Dω ^ 2))
       (α := 4⁻¹) (β := 1 - η) (by norm_num) (tsub_lt_self one_pos hη)
     have hγ' : (0 : ℝ) ≤ 1 / γ := by positivity
-    refine ⟨A ^ (1 / γ), 1 / γ, by positivity, fun u δ hδ E hE hEm ↦ ?_⟩
+    refine ⟨A ^ (1 / γ), 1 / γ, by positivity, fun u δ hδ E hE _ ↦ ?_⟩
     obtain ⟨δ', hδ', hb⟩ := exists_cap_eq_ball (d := d) hδ
     rw [hb u] at hE ⊢
     have key : weightMeasure w (ball u δ') ^ γ * surface d E ≤
         A * weightMeasure w E ^ γ * surface d (ball u δ') := by
       refine H (weightMeasure w) (surface d) (hDω.mDoubling.mono (le_max_right _ _))
-        (hDσ.mono (le_max_left _ _)) (fun v r hr F hF hFm hsmall ↦ ?_) u δ' hδ' E hE hEm
+        (hDσ.mono (le_max_left _ _)) (fun v r hr F hF hFm hsmall ↦ ?_) u δ' hδ' E hE
       have hpos : 0 < weightMeasure w (ball v r) := hDω.mDoubling.measure_ball_pos hw0 v hr
       obtain ⟨r', hr', hcap⟩ := exists_ball_eq_cap (d := d) hr
       rw [hcap v] at hF hsmall hpos ⊢

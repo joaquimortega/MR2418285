@@ -14,8 +14,6 @@ public import EquivalentNorms.Geodesic
 
 * The doubling constant is first replaced by `D₁ = max D 1`, so that the cases `μ = 0` and
   `D = 0` need no separate argument.
-* The hypothesis `[IsFiniteMeasure μ]` of `exists_growth` is not needed by the proof: inequality
-  (4) holds for every doubling measure.
 * The constants are `A = 2 D₁` and `γ = log₂ D₁ + 1 / log₃ (1 + D₁⁻²)`.
 * NOTEBOOK: the lower bound of inequality (4) is false, as printed, for `r > π`; see
   `growth_printed_false`, proved with `r' = 4` and `r = 4 (A + 2)^γ` (no limit needed).
@@ -91,7 +89,7 @@ private theorem mul_measure_cap_third_le (hd : 1 ≤ d) {D : ℝ≥0} (hD : 1 �
 `(r/r')^{1/γ} ≲ μ(B(u, r)) / μ(B(u, r')) ≲ (r/r')^γ` with constants that depend only on the doubling
 constant. -/
 theorem exists_growth (hd : 1 ≤ d) (D : ℝ≥0) : ∃ (A : ℝ≥0) (γ : ℝ), 0 < γ ∧
-    ∀ (μ : Measure (Sph d)) [IsFiniteMeasure μ], IsDoubling D μ → ∀ (u : Sph d) (r r' : ℝ),
+    ∀ μ : Measure (Sph d), IsDoubling D μ → ∀ (u : Sph d) (r r' : ℝ),
       0 < r' → r' ≤ r → μ (cap u r) ≤ A * ENNReal.ofReal ((r / r') ^ γ) * μ (cap u r') ∧
         (r ≤ Real.pi → ENNReal.ofReal ((r / r') ^ (1 / γ)) * μ (cap u r') ≤ A * μ (cap u r)) := by
   set D₁ : ℝ≥0 := max D 1
@@ -110,7 +108,7 @@ theorem exists_growth (hd : 1 ≤ d) (D : ℝ≥0) : ∃ (A : ℝ≥0) (γ : ℝ
   have hα0 : 0 ≤ α := Real.logb_nonneg one_lt_two hD1r
   have hβ0 : 0 < β := Real.logb_pos (by norm_num) hq1r
   have hγ : 0 < α + β⁻¹ := add_pos_of_nonneg_of_pos hα0 (inv_pos.2 hβ0)
-  refine ⟨2 * D₁, α + β⁻¹, hγ, fun μ _ hμ u r r' hr' hrr ↦ ?_⟩
+  refine ⟨2 * D₁, α + β⁻¹, hγ, fun μ hμ u r r' hr' hrr ↦ ?_⟩
   have h : IsDoubling D₁ μ := isDoubling_mono hμ (le_max_left _ _)
   have hx : 1 ≤ r / r' := (one_le_div hr').2 hrr
   have hx0 : 0 < r / r' := zero_lt_one.trans_le hx

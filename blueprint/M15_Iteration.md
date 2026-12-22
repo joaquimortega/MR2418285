@@ -33,7 +33,7 @@ theorem exists_rpow_bound (D : ℝ≥0) {α β : ℝ≥0} (hα : 0 < α) (hβ : 
       MDoubling D ν → MDoubling D ω →
       (∀ (u : X) (r : ℝ), 0 < r → ∀ E ⊆ ball u r, MeasurableSet E →
         ν E ≤ α * ν (ball u r) → ω E ≤ β * ω (ball u r)) →
-      ∀ (u : X) (r : ℝ), 0 < r → ∀ E ⊆ ball u r, MeasurableSet E →
+      ∀ (u : X) (r : ℝ), 0 < r → ∀ E ⊆ ball u r,
         ν (ball u r) ^ γ * ω E ≤ A * ν E ^ γ * ω (ball u r)
 ```
 

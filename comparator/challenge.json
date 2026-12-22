@@ -1,0 +1,22 @@
+{"root": "EquivalentNorms", "challenge": "EquivalentNormsChallenge", "solution": "EquivalentNormsSolution",
+ "theorems": [
+  "ENS.theorem1_5",
+  "ENS.isLogvinenkoSereda_congr",
+  "ENS.theorem_introduction",
+  "ENS.isLogvinenkoSereda_weightMeasure_iff",
+  "ENS.lemma1_7",
+  "ENS.corollary1_1",
+  "ENS.proposition2_1",
+  "ENS.proposition2_2",
+  "ENS.exists_growth",
+  "ENS.growth_printed_false",
+  "ENS.theorem3_1",
+  "ENS.theorem3_1_converse_false",
+  "ENS.corollary3_3",
+  "ENS.corollary3_3_sup",
+  "ENS.isAInfty_iff_isAInftyRev",
+  "ENS.IsRHInfty.isAInfty",
+  "ENS.isRHInfty_iff_forall_reverseHolder",
+  "ENS.isRelDense_weightMeasure_iff",
+  "ENS.exists_abs_eval_cos_jacobiPoly_le"
+ ]}

@@ -22,8 +22,7 @@ two measures can be exchanged, so this gives the equivalence of the usual defini
   ball is saturated by `U`. The Vitali lemma for closed balls is used with enlargement factor `5`,
   and the dilates by `8` (three doublings) of the open balls cover their union.
 * In the iteration the number of steps is the least `k` with `ν B ≤ 2 ^ (a (2k + 1)) ν U`.
-* The hypothesis `MeasurableSet E` in the conclusion of `exists_rpow_bound` is not used by the
-  proof: outer regularity applies to every set.
+* The conclusion of `exists_rpow_bound` holds for every set `E`, by outer regularity.
 -/
 
 @[expose] public noncomputable section
@@ -380,13 +379,13 @@ theorem exists_rpow_bound (D : ℝ≥0) {α β : ℝ≥0} (hα : 0 < α) (hβ : 
       MDoubling D ν → MDoubling D ω →
       (∀ (u : X) (r : ℝ), 0 < r → ∀ E ⊆ ball u r, MeasurableSet E →
         ν E ≤ α * ν (ball u r) → ω E ≤ β * ω (ball u r)) →
-      ∀ (u : X) (r : ℝ), 0 < r → ∀ E ⊆ ball u r, MeasurableSet E →
+      ∀ (u : X) (r : ℝ), 0 < r → ∀ E ⊆ ball u r,
         ν (ball u r) ^ γ * ω E ≤ A * ν E ^ γ * ω (ball u r) := by
   obtain ⟨a, q, ha, hq, hstep⟩ := exists_isOpen_enlargement (X := X) D hα hβ
   obtain ⟨γ, hγ, hexp⟩ := exists_exponent hq ha
   set D' : ℝ≥0 := max D 1
   refine ⟨D' * 2 ^ ((a : ℝ) * γ), γ, hγ, ?_⟩
-  intro ν ω _ _ hν hω hAinf u r hr E hE _
+  intro ν ω _ _ hν hω hAinf u r hr E hE
   rcases eq_or_ne ν 0 with rfl | hν0
   · simp [ENNReal.zero_rpow_of_pos hγ]
   rcases E.eq_empty_or_nonempty with rfl | hEne
