@@ -5,6 +5,9 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"; cd "$root"
 t="$1"; msg="$2"; prefix="${3:-impl}"
+# One merge at a time; refuse to start on a tree with uncommitted changes.
+exec 9>/tmp/MR2418285-merge.lock; flock 9
+[ -z "$(git status --porcelain)" ] || { echo "REFUSED: uncommitted changes in main"; exit 1; }
 echo "== files changed:"; git diff --stat main...$prefix/$t | tail -n +1
 if git diff --name-only main...$prefix/$t | grep -qE '^(literature|fixed)'; then
   echo "REFUSED: branch touches literature/ or fixed/"; exit 1; fi
@@ -15,7 +18,9 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 [ -f literature/2008IMRN.pdf ] || { echo "LITERATURE MISSING"; exit 1; }
 log=$(mktemp); scripts/lbuild EquivalentNorms >"$log" 2>&1 || true
 grep -v "declaration uses .sorry." "$log" | grep -iE "warning|error" | head -5 || true
-tail -1 "$log"; rm -f "$log"
+tail -1 "$log"
+grep -q "^Build completed successfully" "$log" || { echo "BUILD FAILED after the merge, log: $log"; exit 1; }
+rm -f "$log"
 if git rev-parse -q --verify scaffold-reviewed >/dev/null; then python3 scripts/check_statements.py scaffold-reviewed . | tail -1; fi
 python3 scripts/check_binders.py EquivalentNorms | tail -1
 git worktree remove --force ../wt-MR2418285/$t && git branch -D $prefix/$t >/dev/null
