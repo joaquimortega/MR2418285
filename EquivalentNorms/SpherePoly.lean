@@ -7,20 +7,20 @@ module
 
 public import EquivalentNorms.Geodesic
 public import EquivalentNorms.TrigPoly
+public import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
 # Polynomials on the sphere: great circles and Bernstein's inequality (M04)
 
-Along the rotations of the plane of an orthonormal pair `(a, b)` a polynomial of degree `≤ L` is a
-trigonometric polynomial of degree `≤ L`, and its derivative is again a polynomial of degree `≤ L`
-on the sphere, `ENS.rotDeriv`. This replaces covariant derivatives.
+This file gives the basic properties of the spaces `Π_L`, the rotations `ENS.rot` of the plane of
+an orthonormal pair `(a, b)`, and Bernstein's inequality for polynomials on the sphere. J. Marzo
+and J. Ortega-Cerdà, *Equivalent norms for polynomials on the sphere*, obtain it "applying
+Bernstein's inequality to the polynomial restricted to a great circle".
 
-## Implementation notes
-
-* SIMPLIFICATION: in `ENS.hasDerivAt_evalSph_rot` the rotation is differentiated directly at every
-  `t`, so the group law `ENS.rot_add` is not needed there.
-* `MvPolynomial.totalDegree_pderiv_le` of Tau Ceti is not available; the bound needed for
-  `ENS.angDeriv` is proved privately, for `X i * pderiv j q`.
+Along the rotations a polynomial of degree `≤ L` is a trigonometric polynomial of degree `≤ L`
+(`ENS.isTrig_evalSph_rot`), and its derivative is again a polynomial of degree `≤ L` on the sphere,
+`ENS.rotDeriv`. This replaces covariant derivatives. As a consequence a polynomial of degree `≤ L`
+is Lipschitz with constant `18 L ‖Q‖` (`ENS.norm_sub_le_of_mem_polySpace`).
 -/
 
 @[expose] public noncomputable section
@@ -37,6 +37,7 @@ local notation "𝔼" d => EuclideanSpace ℝ (Fin (d + 1))
 
 /-! ### The spaces `Π_L` -/
 
+/-- The value of `evalSph d q` at `u` is the value of `q` at the coordinates of `u`. -/
 theorem evalSph_apply (q : MvPolynomial (Fin (d + 1)) ℂ) (u : Sph d) :
     evalSph d q u = MvPolynomial.eval (fun i ↦ (((u : 𝔼 d) i : ℝ) : ℂ)) q := by
   have h : (ContinuousMap.evalAlgHom ℂ ℂ u).comp (evalSph d) =
@@ -44,19 +45,23 @@ theorem evalSph_apply (q : MvPolynomial (Fin (d + 1)) ℂ) (u : Sph d) :
     MvPolynomial.algHom_ext fun i ↦ by simp [evalSph, coord]
   exact congr($h q)
 
+/-- `Q ∈ Π_L` if and only if `Q` is the restriction of a polynomial of total degree at most `L`. -/
 theorem mem_polySpace {L : ℕ} {Q : C(Sph d, ℂ)} :
     Q ∈ polySpace d L ↔
       ∃ q : MvPolynomial (Fin (d + 1)) ℂ, q.totalDegree ≤ L ∧ evalSph d q = Q := by
   simp [polySpace, Submodule.mem_map, MvPolynomial.mem_restrictTotalDegree]
 
+/-- The spaces `Π_L` increase with `L`. -/
 theorem polySpace_mono {L M : ℕ} (h : L ≤ M) : polySpace d L ≤ polySpace d M := by
   intro Q hQ
   obtain ⟨q, hq, rfl⟩ := mem_polySpace.1 hQ
   exact mem_polySpace.2 ⟨q, hq.trans h, rfl⟩
 
-theorem one_mem_polySpace (L : ℕ) : (1 : C(Sph d, ℂ)) ∈ polySpace d L := by
-  exact mem_polySpace.2 ⟨1, by simp, map_one _⟩
+/-- The constant function `1` belongs to every `Π_L`. -/
+theorem one_mem_polySpace (L : ℕ) : (1 : C(Sph d, ℂ)) ∈ polySpace d L :=
+  mem_polySpace.2 ⟨1, by simp, map_one _⟩
 
+/-- The product of elements of `Π_L` and `Π_M` belongs to `Π_{L+M}`. -/
 theorem mul_mem_polySpace {L M : ℕ} {P Q : C(Sph d, ℂ)} (hP : P ∈ polySpace d L)
     (hQ : Q ∈ polySpace d M) : P * Q ∈ polySpace d (L + M) := by
   obtain ⟨p, hp, rfl⟩ := mem_polySpace.1 hP
@@ -64,6 +69,7 @@ theorem mul_mem_polySpace {L M : ℕ} {P Q : C(Sph d, ℂ)} (hP : P ∈ polySpac
   exact mem_polySpace.2
     ⟨p * q, (MvPolynomial.totalDegree_mul p q).trans (add_le_add hp hq), map_mul _ _ _⟩
 
+/-- The `k`-th power of an element of `Π_L` belongs to `Π_{kL}`. -/
 theorem pow_mem_polySpace {L : ℕ} {P : C(Sph d, ℂ)} (hP : P ∈ polySpace d L) (k : ℕ) :
     P ^ k ∈ polySpace d (k * L) := by
   induction k with
@@ -84,7 +90,7 @@ theorem exists_eq_const_of_mem_polySpace_zero {Q : C(Sph d, ℂ)} (hQ : Q ∈ po
 
 /-- The sup norm is attained. -/
 theorem exists_norm_eq (Q : C(Sph d, ℂ)) : ∃ u, ‖Q u‖ = ‖Q‖ := by
-  have : Nonempty (Sph d) := (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
+  have := nonempty_sph d
   obtain ⟨u, -, hu⟩ := isCompact_univ.exists_isMaxOn univ_nonempty
     (map_continuous Q).norm.continuousOn
   exact ⟨u, le_antisymm (Q.norm_coe_le_norm u)
@@ -126,6 +132,7 @@ private theorem norm_sq_smul_add_smul {a b : 𝔼 d} (h : IsONPair a b) (p q : �
     h.inner_eq_zero, h.norm_left, h.norm_right]
   simp
 
+/-- A rotation in the plane of an orthonormal pair preserves the norm. -/
 theorem norm_rotVec {a b : 𝔼 d} (h : IsONPair a b) (t : ℝ) (x : 𝔼 d) :
     ‖rotVec a b t x‖ = ‖x‖ := by
   have hsq : ‖rotVec a b t x‖ ^ 2 = ‖x‖ ^ 2 := by
@@ -138,9 +145,11 @@ theorem norm_rotVec {a b : 𝔼 d} (h : IsONPair a b) (t : ℝ) (x : 𝔼 d) :
 def rot {a b : 𝔼 d} (h : IsONPair a b) (t : ℝ) (x : Sph d) : Sph d :=
   ⟨rotVec a b t x, by simp [norm_rotVec h]⟩
 
-theorem rot_zero {a b : 𝔼 d} (h : IsONPair a b) (x : Sph d) : rot h 0 x = x := by
-  exact Subtype.ext (by simp [rot, rotVec])
+/-- The rotation by the angle `0` is the identity. -/
+theorem rot_zero {a b : 𝔼 d} (h : IsONPair a b) (x : Sph d) : rot h 0 x = x :=
+  Subtype.ext (by simp [rot, rotVec])
 
+/-- The rotations of one plane form a group: the angles add. -/
 theorem rot_add {a b : 𝔼 d} (h : IsONPair a b) (s t : ℝ) (x : Sph d) :
     rot h (s + t) x = rot h s (rot h t x) := by
   refine Subtype.ext ?_
@@ -156,6 +165,7 @@ theorem coe_rot_of_eq {a b : 𝔼 d} (h : IsONPair a b) (t : ℝ) {x : Sph d} (h
   rw [rotVec_eq, hx, real_inner_self_eq_norm_sq, h.norm_left, h.inner_eq_zero]
   module
 
+/-- A rotation by the angle `t` moves no point of the sphere more than `|t|`. -/
 theorem dist_rot_le {a b : 𝔼 d} (h : IsONPair a b) (t : ℝ) (x : Sph d) :
     dist (rot h t x) x ≤ |t| := by
   have hx : ‖(x : 𝔼 d)‖ = 1 := by simp
@@ -197,24 +207,22 @@ def rotDeriv (a b : 𝔼 d) (q : MvPolynomial (Fin (d + 1)) ℂ) : MvPolynomial 
 private theorem totalDegree_X_mul_pderiv_le (i j : Fin (d + 1))
     (q : MvPolynomial (Fin (d + 1)) ℂ) :
     (.X i * MvPolynomial.pderiv j q).totalDegree ≤ q.totalDegree := by
-  conv_lhs => rw [q.as_sum, map_sum, Finset.mul_sum]
-  refine MvPolynomial.totalDegree_finsetSum_le fun s hs ↦ ?_
-  rw [MvPolynomial.pderiv_monomial, MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
-  rcases Nat.eq_zero_or_pos (s j) with h | h
+  rcases eq_or_ne (MvPolynomial.pderiv j q) 0 with h | h
   · simp [h]
-  refine (MvPolynomial.totalDegree_monomial_le _ _).trans
-    (le_trans (le_of_eq ?_) (MvPolynomial.le_totalDegree hs))
-  have hs' : s - Finsupp.single j 1 + Finsupp.single j 1 = s :=
-    Finsupp.sub_add_single_one_cancel h.ne'
-  conv_rhs => rw [← hs']
-  rw [Finsupp.sum_add_index' (by simp) (by simp), Finsupp.sum_add_index' (by simp) (by simp),
-    Finsupp.sum_single_index, Finsupp.sum_single_index, add_comm] <;> rfl
+  have hq : q.totalDegree ≠ 0 := fun h0 ↦ h <| by
+    rw [MvPolynomial.totalDegree_eq_zero_iff_eq_C.1 h0, MvPolynomial.pderiv_C]
+  refine (MvPolynomial.totalDegree_mul _ _).trans ?_
+  have := MvPolynomial.totalDegree_pderiv_le j q
+  rw [MvPolynomial.totalDegree_X]
+  omega
 
+/-- An angular derivative does not increase the total degree. -/
 theorem totalDegree_angDeriv_le (i j : Fin (d + 1)) (q : MvPolynomial (Fin (d + 1)) ℂ) :
-    (angDeriv i j q).totalDegree ≤ q.totalDegree := by
-  exact (MvPolynomial.totalDegree_sub _ _).trans
+    (angDeriv i j q).totalDegree ≤ q.totalDegree :=
+  (MvPolynomial.totalDegree_sub _ _).trans
     (max_le (totalDegree_X_mul_pderiv_le i j q) (totalDegree_X_mul_pderiv_le j i q))
 
+/-- The derivative along rotations does not increase the total degree. -/
 theorem totalDegree_rotDeriv_le (a b : 𝔼 d) (q : MvPolynomial (Fin (d + 1)) ℂ) :
     (rotDeriv a b q).totalDegree ≤ q.totalDegree := by
   refine MvPolynomial.totalDegree_finsetSum_le fun i _ ↦
@@ -225,9 +233,11 @@ theorem totalDegree_rotDeriv_le (a b : 𝔼 d) (q : MvPolynomial (Fin (d + 1)) �
 
 /-- For `i ≠ j` the angular derivative belongs to a pair of vectors of the canonical basis. -/
 theorem isONPair_single {i j : Fin (d + 1)} (hij : i ≠ j) :
-    IsONPair (EuclideanSpace.single i (1 : ℝ) : 𝔼 d) (EuclideanSpace.single j 1) := by
-  exact ⟨by simp, by simp, by simp [EuclideanSpace.inner_single_left, hij]⟩
+    IsONPair (EuclideanSpace.single i (1 : ℝ) : 𝔼 d) (EuclideanSpace.single j 1) :=
+  ⟨by simp, by simp, by simp [EuclideanSpace.inner_single_left, hij]⟩
 
+/-- For two vectors of the canonical basis the derivative along the rotations is the angular
+derivative. -/
 theorem rotDeriv_single (i j : Fin (d + 1)) (q : MvPolynomial (Fin (d + 1)) ℂ) :
     rotDeriv (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) q = angDeriv i j q := by
   rw [rotDeriv, Finset.sum_eq_single i, Finset.sum_eq_single j]
@@ -299,6 +309,7 @@ private theorem eval_rotDeriv (a b y : 𝔼 d) (q : MvPolynomial (Fin (d + 1)) �
   congr 1
   exact Finset.sum_comm
 
+/-- The derivative of a polynomial along the rotations of the plane of `a` and `b` is `rotDeriv`. -/
 theorem hasDerivAt_evalSph_rot {a b : 𝔼 d} (h : IsONPair a b)
     (q : MvPolynomial (Fin (d + 1)) ℂ) (x : Sph d) (t : ℝ) :
     HasDerivAt (fun s ↦ evalSph d q (rot h s x)) (evalSph d (rotDeriv a b q) (rot h t x)) t := by
@@ -339,16 +350,16 @@ private theorem isTrig_pow {n : ℕ} {f : ℝ → ℂ} (hf : IsTrig n f) (k : �
 
 private theorem isTrig_prod {ι : Type*} (s : Finset ι) {n : ι → ℕ} {F : ι → ℝ → ℂ}
     (h : ∀ i ∈ s, IsTrig (n i) (F i)) : IsTrig (∑ i ∈ s, n i) (∏ i ∈ s, F i) := by
-  classical
-  induction s using Finset.induction_on with
+  induction s using Finset.cons_induction with
   | empty =>
     rw [Finset.sum_empty, Finset.prod_empty]
     exact IsTrig.const 0 1
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.prod_insert ha]
-    exact (h a (Finset.mem_insert_self a s)).mul
-      (ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi))
+  | cons a s ha ih =>
+    rw [Finset.sum_cons, Finset.prod_cons]
+    exact (h a (Finset.mem_cons_self a s)).mul (ih fun i hi ↦ h i (Finset.mem_cons_of_mem hi))
 
+/-- A polynomial of degree at most `L`, along the orbit of a point under the rotations of one
+plane, is a trigonometric polynomial of degree at most `L`. -/
 theorem isTrig_evalSph_rot {a b : 𝔼 d} (h : IsONPair a b) {q : MvPolynomial (Fin (d + 1)) ℂ}
     {L : ℕ} (hq : q.totalDegree ≤ L) (x : Sph d) : IsTrig L fun t ↦ evalSph d q (rot h t x) := by
   simp only [evalSph_apply, MvPolynomial.eval_eq']

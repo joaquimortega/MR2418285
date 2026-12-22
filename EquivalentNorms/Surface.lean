@@ -6,15 +6,21 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import EquivalentNorms.SpherePoly
+public import TauCeti.Analysis.Normed.Module.Normalize
+public import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
 # The surface measure: size of the balls and invariance under rotations (M13a)
 
-## Implementation notes
+Properties of the surface measure `σ` of `𝕊^d` that J. Marzo and J. Ortega-Cerdà, *Equivalent
+norms for polynomials on the sphere*, use without comment: `σ(B(u, δ))` is comparable to `δ^d`
+(`ENS.exists_surface_ball_bounds`), `σ` is doubling, it is invariant under the rotations `ENS.rot`,
+and it has no atoms.
 
-* A linear isometry of `ℝ^{d+1}` preserves `σ`. This gives both the invariance under the rotations
-  `ENS.rot` and, with a reflection, that `σ(B(u, δ))` does not depend on `u`.
-* Mathlib's `Measure.toSphereBallBound` is not used: its exponent is `d + 1` instead of `d`.
+A linear isometry of `ℝ^{d+1}` preserves `σ`; this gives the invariance under rotations and, with
+a reflection, that `σ(B(u, δ))` does not depend on `u`. The measure of the ball around the first
+vector of the basis is that of its cone, which is compared with two boxes. Mathlib's bound
+`Measure.toSphereBallBound` is not used: its exponent is `d + 1` instead of `d`.
 -/
 
 @[expose] public noncomputable section
@@ -31,34 +37,11 @@ private theorem measurePreserving_sphereMap
     (T : EuclideanSpace ℝ (Fin (d + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (d + 1)))
     (f : Sph d → Sph d) (hf : ∀ x : Sph d, (f x : EuclideanSpace ℝ (Fin (d + 1))) = T x) :
     MeasurePreserving f (surface d) (surface d) := by
-  have hcont : Continuous f := by
-    refine continuous_induced_rng.2 ?_
-    have : (Subtype.val ∘ f) = fun x : Sph d ↦ T x := funext hf
-    rw [this]
-    exact T.continuous.comp continuous_subtypeVal
-  refine ⟨hcont.measurable, Measure.ext fun s hs ↦ ?_⟩
-  rw [Measure.map_apply hcont.measurable hs,
-    Measure.toSphere_apply' _ (hcont.measurable hs), Measure.toSphere_apply' _ hs]
-  have himage : Ioo (0 : ℝ) 1 • (Subtype.val '' (f ⁻¹' s)) =
-      T ⁻¹' (Ioo (0 : ℝ) 1 • (Subtype.val '' s)) := by
-    ext x
-    simp only [mem_preimage, mem_smul, mem_image]
-    constructor
-    · rintro ⟨r, hr, _, ⟨v, hv, rfl⟩, rfl⟩
-      exact ⟨r, hr, _, ⟨f v, hv, rfl⟩, by rw [map_smul, hf]⟩
-    · rintro ⟨r, hr, _, ⟨y, hy, rfl⟩, hx⟩
-      have hmem : T.symm y ∈ sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1 := by
-        simp
-      have hfy : f ⟨T.symm y, hmem⟩ = y := by
-        ext1
-        simp [hf]
-      refine ⟨r, hr, _, ⟨⟨T.symm y, hmem⟩, ?_, rfl⟩, ?_⟩
-      · rwa [hfy]
-      · apply T.injective
-        simpa using hx
-  rw [himage]
-  congr 1
-  exact T.measurePreserving.measure_preimage_emb T.toMeasurableEquiv.measurableEmbedding _
+  have hfT : f = Subtype.map T fun x hx ↦ by simpa using hx :=
+    funext fun x ↦ Subtype.ext (hf x)
+  have hcont : Continuous f := hfT ▸ T.continuous.subtype_map _
+  refine ⟨hcont.measurable, ?_⟩
+  rw [hfT, T.map_toSphere, T.measurePreserving.map_eq]
 
 /-- The measure of a ball does not depend on its centre. -/
 private theorem surface_ball_eq (u v : Sph d) (δ : ℝ) :
@@ -133,6 +116,68 @@ private theorem volume_cone_le (e : Sph d)
   congr 1
   ring
 
+/-- A point of the box `|x_i| < δ / (16 d)`, `i ≥ 1`, is within `δ / 16` of the first axis. -/
+private theorem norm_sub_smul_single_le (hd : 1 ≤ d) {δ : ℝ} (hδ : 0 < δ)
+    {x : EuclideanSpace ℝ (Fin (d + 1))}
+    (hx : ∀ j : Fin d, x j.succ ∈ Ioo (-(δ / (16 * d))) (δ / (16 * d))) :
+    ‖x - x 0 • EuclideanSpace.single 0 1‖ ≤ δ / 16 := by
+  have : (0 : ℝ) < d := by exact_mod_cast hd
+  set w := x - x 0 • EuclideanSpace.single 0 1 with hw
+  have hsq : ‖w‖ ^ 2 ≤ (δ / 16) ^ 2 := by
+    rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_succ]
+    have h0 : w 0 = 0 := by simp [hw]
+    have hj : ∀ j : Fin d, w j.succ ^ 2 ≤ (δ / (16 * d)) ^ 2 := by
+      intro j
+      have h2 : w j.succ = x j.succ := by simp [hw, Fin.succ_ne_zero]
+      rw [h2]
+      exact sq_le_sq' (hx j).1.le (hx j).2.le
+    calc w 0 ^ 2 + ∑ j : Fin d, w j.succ ^ 2 ≤ 0 + ∑ _j : Fin d, (δ / (16 * d)) ^ 2 := by
+          rw [h0, zero_pow two_ne_zero]
+          exact add_le_add le_rfl (Finset.sum_le_sum fun j _ ↦ hj j)
+      _ = (δ / 16) ^ 2 / d := by
+          rw [zero_add, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+          field_simp
+      _ ≤ (δ / 16) ^ 2 := div_le_self (by positivity) (by exact_mod_cast hd)
+  exact le_of_pow_le_pow_left₀ two_ne_zero (by positivity) hsq
+
+/-- Normalising a vector close to the positive multiple `c • e` of a unit vector `e` gives a vector
+close to `e`. -/
+private theorem norm_inv_norm_smul_sub_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (x : E) {e : E} (he : ‖e‖ = 1) {c : ℝ} (hc : 0 < c) :
+    ‖‖x‖⁻¹ • x - e‖ ≤ 2 * (‖x - c • e‖ / c) := by
+  have h := NormedSpace.dist_normalize_le_two_mul_dist he (c⁻¹ • x)
+  have h1 : c⁻¹ • x - e = c⁻¹ • (x - c • e) := by rw [smul_sub, inv_smul_smul₀ hc.ne']
+  rwa [NormedSpace.normalize_smul_of_pos (inv_pos.2 hc), dist_comm, dist_eq_norm, dist_comm,
+    dist_eq_norm, h1, norm_smul, norm_inv, Real.norm_of_nonneg hc.le, inv_mul_eq_div] at h
+
+/-- The box `1/4 < x_0 < 1/2`, `|x_i| < δ / (16 d)` for `i ≥ 1`, lies in the cone over the ball of
+radius `δ` centred at the first vector of the basis. -/
+private theorem box_subset_cone (hd : 1 ≤ d) (e : Sph d)
+    (he : (e : EuclideanSpace ℝ (Fin (d + 1))) = EuclideanSpace.single 0 1) {δ : ℝ}
+    (hδ : 0 < δ) (hδ2 : δ ≤ 2) {x : EuclideanSpace ℝ (Fin (d + 1))}
+    (hx0 : x 0 ∈ Ioo (1 / 4 : ℝ) (1 / 2))
+    (hx : ∀ j : Fin d, x j.succ ∈ Ioo (-(δ / (16 * d))) (δ / (16 * d))) :
+    x ∈ Ioo (0 : ℝ) 1 • (Subtype.val '' ball e δ) := by
+  have hx0pos : 0 < x 0 := lt_trans (by norm_num) hx0.1
+  set e₀ : EuclideanSpace ℝ (Fin (d + 1)) := EuclideanSpace.single 0 1 with he₀
+  have he₀1 : ‖e₀‖ = 1 := by simp [he₀]
+  have hwle : ‖x - x 0 • e₀‖ ≤ δ / 16 := norm_sub_smul_single_le hd hδ hx
+  have habs : |‖x‖ - x 0| ≤ ‖x - x 0 • e₀‖ := by
+    have := abs_norm_sub_norm_le x (x 0 • e₀)
+    rwa [norm_smul, he₀1, mul_one, Real.norm_of_nonneg hx0pos.le] at this
+  have hxpos : 0 < ‖x‖ := by linarith [(abs_le.1 habs).1, hx0.1]
+  have hxlt : ‖x‖ < 1 := by linarith [(abs_le.1 habs).2, hx0.2]
+  have hvmem : ‖x‖⁻¹ • x ∈ sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1 := by
+    rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hxpos.ne']
+  have hclose : ‖‖x‖⁻¹ • x - e₀‖ < δ := by
+    have h : ‖x - x 0 • e₀‖ / x 0 ≤ δ / 4 := by
+      rw [div_le_iff₀ hx0pos]
+      nlinarith [hx0.1]
+    linarith [norm_inv_norm_smul_sub_le x he₀1 hx0pos]
+  refine ⟨‖x‖, ⟨hxpos, hxlt⟩, _, ⟨⟨_, hvmem⟩, ?_, rfl⟩, smul_inv_smul₀ hxpos.ne' x⟩
+  rw [mem_ball, Subtype.dist_eq, dist_eq_norm, he]
+  exact hclose
+
 /-- The lower bound for the cone over a ball centred at the first vector of the basis. -/
 private theorem le_volume_cone (hd : 1 ≤ d) (e : Sph d)
     (he : (e : EuclideanSpace ℝ (Fin (d + 1))) = EuclideanSpace.single 0 1) {δ : ℝ}
@@ -145,69 +190,9 @@ private theorem le_volume_cone (hd : 1 ≤ d) (e : Sph d)
   set a : Fin (d + 1) → ℝ := Fin.cons (1 / 4) fun _ ↦ -s with ha
   set b : Fin (d + 1) → ℝ := Fin.cons (1 / 2) fun _ ↦ s with hb
   have hsub : {x : EuclideanSpace ℝ (Fin (d + 1)) | ∀ i, x i ∈ Ioo (a i) (b i)} ⊆
-      Ioo (0 : ℝ) 1 • (Subtype.val '' ball e δ) := by
-    intro x hx
-    have hx0 : x 0 ∈ Ioo (1 / 4 : ℝ) (1 / 2) := by simpa [ha, hb] using hx 0
-    have hx0pos : 0 < x 0 := lt_trans (by norm_num) hx0.1
-    set e₀ : EuclideanSpace ℝ (Fin (d + 1)) := EuclideanSpace.single 0 1 with he₀
-    have he₀1 : ‖e₀‖ = 1 := by simp [he₀]
-    set w := x - x 0 • e₀ with hw
-    have hwle : ‖w‖ ≤ δ / 16 := by
-      have hsq : ‖w‖ ^ 2 ≤ (δ / 16) ^ 2 := by
-        rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_succ]
-        have h0 : w 0 = 0 := by simp [hw, he₀]
-        have hj : ∀ j : Fin d, w j.succ ^ 2 ≤ s ^ 2 := by
-          intro j
-          have h1 : x j.succ ∈ Ioo (-s) s := by simpa [ha, hb] using hx j.succ
-          have h2 : w j.succ = x j.succ := by simp [hw, he₀, Fin.succ_ne_zero]
-          rw [h2]
-          exact sq_le_sq' h1.1.le h1.2.le
-        calc w 0 ^ 2 + ∑ j : Fin d, w j.succ ^ 2 ≤ 0 + ∑ _j : Fin d, s ^ 2 := by
-              rw [h0, zero_pow two_ne_zero]
-              exact add_le_add le_rfl (Finset.sum_le_sum fun j _ ↦ hj j)
-          _ = (δ / 16) ^ 2 / d := by
-              rw [zero_add, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-                hs]
-              field_simp
-          _ ≤ (δ / 16) ^ 2 := div_le_self (by positivity) (by exact_mod_cast hd)
-      exact le_of_pow_le_pow_left₀ two_ne_zero (by positivity) hsq
-    have hnx0 : ‖x 0 • e₀‖ = x 0 := by
-      rw [norm_smul, he₀1, mul_one, Real.norm_of_nonneg hx0pos.le]
-    have habs : |‖x‖ - x 0| ≤ ‖w‖ := by
-      have := abs_norm_sub_norm_le x (x 0 • e₀)
-      rwa [hnx0] at this
-    have hxpos : 0 < ‖x‖ := by
-      have := (abs_le.1 habs).1
-      linarith [hx0.1]
-    have hxlt : ‖x‖ < 1 := by
-      have := (abs_le.1 habs).2
-      linarith [hx0.2]
-    set v : EuclideanSpace ℝ (Fin (d + 1)) := ‖x‖⁻¹ • x with hv
-    have hv1 : ‖v‖ = 1 := by
-      rw [hv, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hxpos.ne']
-    have hvmem : v ∈ sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1 := by simpa using hv1
-    have hclose : ‖v - e₀‖ < δ := by
-      have h1 : ‖v - (x 0)⁻¹ • x‖ ≤ ‖w‖ / x 0 := by
-        rw [hv, ← sub_smul, norm_smul, Real.norm_eq_abs]
-        have : |‖x‖⁻¹ - (x 0)⁻¹| * ‖x‖ = |‖x‖ - x 0| / x 0 := by
-          rw [inv_sub_inv hxpos.ne' hx0pos.ne', abs_div, abs_of_pos (mul_pos hxpos hx0pos),
-            abs_sub_comm]
-          field_simp
-        rw [this]
-        gcongr
-      have h2 : ‖(x 0)⁻¹ • x - e₀‖ = ‖w‖ / x 0 := by
-        have : (x 0)⁻¹ • x - e₀ = (x 0)⁻¹ • w := by
-          rw [hw, smul_sub, inv_smul_smul₀ hx0pos.ne']
-        rw [this, norm_smul, norm_inv, Real.norm_of_nonneg hx0pos.le, inv_mul_eq_div]
-      have h3 : ‖w‖ / x 0 ≤ δ / 4 := by
-        rw [div_le_iff₀ hx0pos]
-        nlinarith [hx0.1]
-      calc ‖v - e₀‖ ≤ ‖v - (x 0)⁻¹ • x‖ + ‖(x 0)⁻¹ • x - e₀‖ := norm_sub_le_norm_sub_add_norm_sub ..
-        _ < δ := by linarith
-    refine ⟨‖x‖, ⟨hxpos, hxlt⟩, v, ⟨⟨v, hvmem⟩, ?_, rfl⟩, ?_⟩
-    · rw [mem_ball, Subtype.dist_eq, dist_eq_norm, he]
-      exact hclose
-    · simp only [hv, smul_inv_smul₀ hxpos.ne']
+      Ioo (0 : ℝ) 1 • (Subtype.val '' ball e δ) := fun x hx ↦
+    box_subset_cone hd e he hδ hδ2 (by simpa [ha, hb] using hx 0)
+      fun j ↦ by simpa [ha, hb] using hx j.succ
   refine le_trans (le_of_eq ?_) (measure_mono hsub)
   rw [volume_box, Fin.prod_univ_succ]
   simp only [ha, hb, Fin.cons_zero, Fin.cons_succ, Finset.prod_const, Finset.card_univ,
@@ -238,8 +223,10 @@ theorem exists_surface_ball_bounds (hd : 1 ≤ d) : ∃ c C : ℝ≥0, 0 < c ∧
   exact ⟨mul_le_mul_right (le_volume_cone hd e rfl hδ hδ2) _,
     mul_le_mul_right (volume_cone_le e rfl hδ) _⟩
 
+/-- The surface measure of the sphere is not zero. -/
 theorem surface_ne_zero (d : ℕ) : surface d ≠ 0 := Measure.toSphere_ne_zero _
 
+/-- The surface measure is doubling for the chordal balls. -/
 theorem exists_mDoubling_surface (hd : 1 ≤ d) : ∃ D : ℝ≥0, MDoubling D (surface d) := by
   obtain ⟨c, C, hc, h⟩ := exists_surface_ball_bounds hd
   set M : ℝ≥0 := (surface d univ).toNNReal
@@ -270,7 +257,7 @@ theorem exists_mDoubling_surface (hd : 1 ≤ d) : ∃ D : ℝ≥0, MDoubling D (
       _ = D * c := ENNReal.coe_mul _ _
       _ ≤ D * surface d (ball u r) := by gcongr
 
-/-- The surface measure is doubling. -/
+/-- The surface measure is doubling for the geodesic balls. -/
 theorem exists_isDoubling_surface (hd : 1 ≤ d) : ∃ D : ℝ≥0, IsDoubling D (surface d) := by
   obtain ⟨D, hD⟩ := exists_mDoubling_surface hd
   exact ⟨D ^ 2, hD.isDoubling⟩
@@ -291,18 +278,7 @@ theorem measurePreserving_rot {a b : EuclideanSpace ℝ (Fin (d + 1))} (h : IsON
   exact measurePreserving_sphereMap (I.toLinearIsometryEquiv rfl) (rot h t) fun _ ↦ rfl
 
 /-- The surface measure has no atoms. -/
-theorem surface_singleton (hd : 1 ≤ d) (u : Sph d) : surface d {u} = 0 := by
-  obtain ⟨c, C, -, h⟩ := exists_surface_ball_bounds hd
-  have hlim : Filter.Tendsto (fun δ : ℝ ↦ (C : ℝ≥0∞) * ENNReal.ofReal (δ ^ d))
-      (nhdsWithin 0 (Ioi 0)) (nhds 0) := by
-    have h1 : Filter.Tendsto (fun δ : ℝ ↦ ENNReal.ofReal (δ ^ d)) (nhds 0) (nhds 0) := by
-      have := ENNReal.tendsto_ofReal ((continuous_pow d).tendsto (0 : ℝ))
-      rwa [zero_pow (by omega), ENNReal.ofReal_zero] at this
-    have h2 := ENNReal.Tendsto.const_mul (a := (C : ℝ≥0∞)) h1 (Or.inr ENNReal.coe_ne_top)
-    rw [mul_zero] at h2
-    exact h2.mono_left nhdsWithin_le_nhds
-  refine le_antisymm (ge_of_tendsto hlim ?_) zero_le
-  filter_upwards [Ioc_mem_nhdsGT (zero_lt_two' ℝ)] with δ hδ
-  exact (measure_mono (singleton_subset_iff.2 (mem_ball_self hδ.1))).trans (h u δ hδ.1 hδ.2).2
+theorem surface_singleton (hd : 1 ≤ d) (u : Sph d) : surface d {u} = 0 :=
+  Measure.toSphere_singleton volume (by rw [finrank_euclideanSpace_fin]; omega) u
 
 end ENS

@@ -5,18 +5,23 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import AnalysisToolkit.Complex.LocalEstimates
+public import Mathlib.Analysis.Calculus.Deriv.Polynomial
 public import Mathlib.Analysis.Complex.AbsMax
+public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Analysis.Complex.Liouville
 
 /-!
 # Trigonometric polynomials and Bernstein's inequality with some constant (M03)
 
-## Implementation notes
+`ENS.IsTrig n f` says that `f` is a trigonometric polynomial of degree at most `n`. These
+functions are closed under sums and products, and they satisfy Bernstein's inequality
+`‖f'‖_∞ ≤ 9 n ‖f‖_∞` (`ENS.IsTrig.norm_deriv_le`). J. Marzo and J. Ortega-Cerdà, *Equivalent
+norms for polynomials on the sphere*, use the inequality, with the sharp constant `n`, in the
+proofs of Proposition 2.1, Theorem 3.1 and Corollary 3.3; the sharp constant is not needed there.
 
-* SIMPLIFICATION: in `ENS.norm_eval_derivative_le` Cauchy's inequality is applied on the circle of
-  radius `1 / n` around any point of the closed unit disc (which lies in `‖z‖ ≤ 1 + 1 / n`), so no
-  second use of the maximum principle for `q'` is needed.
+For `f(t) = e^{-int} q(e^{it})` the proof bounds `q'` on the unit disc by Cauchy's inequality on
+circles of radius `1 / n`, on which `q` is controlled by the maximum principle for `q` and for its
+reflected polynomial.
 -/
 
 @[expose] public noncomputable section
@@ -114,12 +119,14 @@ namespace IsTrig
 
 variable {n m : ℕ} {f g : ℝ → ℂ}
 
+/-- A constant is a trigonometric polynomial of every degree. -/
 theorem const (n : ℕ) (c : ℂ) : IsTrig n fun _ ↦ c := by
   refine ⟨.C c * .X ^ n, (Polynomial.natDegree_C_mul_X_pow_le _ _).trans (by omega), fun t ↦ ?_⟩
   rw [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X,
     ← Complex.exp_natCast_mul, mul_left_comm, ← Complex.exp_add]
   rw [show -(n * t * Complex.I) + n * (t * Complex.I) = 0 by ring, Complex.exp_zero, mul_one]
 
+/-- A trigonometric polynomial of degree at most `n` has degree at most `m` if `n ≤ m`. -/
 theorem mono (hf : IsTrig n f) (h : n ≤ m) : IsTrig m f := by
   obtain ⟨q, hq, hf⟩ := hf
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
@@ -133,12 +140,15 @@ theorem mono (hf : IsTrig n f) (h : n ≤ m) : IsTrig m f := by
     push_cast
     ring
 
+/-- The sum of two trigonometric polynomials of degree at most `n` has degree at most `n`. -/
 theorem add (hf : IsTrig n f) (hg : IsTrig n g) : IsTrig n (f + g) := by
   obtain ⟨p, hp, hf⟩ := hf
   obtain ⟨q, hq, hg⟩ := hg
   refine ⟨p + q, Polynomial.natDegree_add_le_of_degree_le hp hq, fun t ↦ ?_⟩
   rw [Pi.add_apply, hf t, hg t, Polynomial.eval_add, mul_add]
 
+/-- The product of trigonometric polynomials of degrees at most `n` and `m` has degree at most
+`n + m`. -/
 theorem mul (hf : IsTrig n f) (hg : IsTrig m g) : IsTrig (n + m) (f * g) := by
   obtain ⟨p, hp, hf⟩ := hf
   obtain ⟨q, hq, hg⟩ := hg
@@ -148,16 +158,16 @@ theorem mul (hf : IsTrig n f) (hg : IsTrig m g) : IsTrig (n + m) (f * g) := by
   push_cast
   ring
 
+/-- A finite sum of trigonometric polynomials of degree at most `n` has degree at most `n`. -/
 theorem sum {ι : Type*} (s : Finset ι) {F : ι → ℝ → ℂ} (h : ∀ i ∈ s, IsTrig n (F i)) :
     IsTrig n fun t ↦ ∑ i ∈ s, F i t := by
-  classical
-  induction s using Finset.induction_on with
+  induction s using Finset.cons_induction with
   | empty => simpa using const n 0
-  | insert a s ha ih =>
-    simp only [Finset.sum_insert ha]
-    exact (h a (Finset.mem_insert_self a s)).add
-      (ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi))
+  | cons a s ha ih =>
+    simp only [Finset.sum_cons]
+    exact (h a (Finset.mem_cons_self a s)).add (ih fun i hi ↦ h i (Finset.mem_cons_of_mem hi))
 
+/-- The cosine is a trigonometric polynomial of degree at most `1`. -/
 theorem cos : IsTrig 1 fun t ↦ (Real.cos t : ℂ) := by
   refine ⟨.C (1 / 2) * (.X ^ 2 + 1), ?_, fun t ↦ ?_⟩
   · refine (Polynomial.natDegree_C_mul_le _ _).trans ?_
@@ -169,6 +179,7 @@ theorem cos : IsTrig 1 fun t ↦ (Real.cos t : ℂ) := by
     rw [Complex.ofReal_cos, Complex.cos, neg_mul]
     linear_combination (-(Complex.exp (t * Complex.I)) / 2) * h1
 
+/-- The sine is a trigonometric polynomial of degree at most `1`. -/
 theorem sin : IsTrig 1 fun t ↦ (Real.sin t : ℂ) := by
   refine ⟨.C (-Complex.I / 2) * (.X ^ 2 - 1), ?_, fun t ↦ ?_⟩
   · refine (Polynomial.natDegree_C_mul_le _ _).trans ?_
@@ -200,6 +211,7 @@ private theorem hasDerivAt_exp_mul_eval (n : ℕ) (q : ℂ[X]) (t : ℝ) :
   have h3 := (q.hasDerivAt (Complex.exp (t * Complex.I))).comp (t : ℂ) h2
   exact ((h1.mul h3).congr_deriv (by simp only [Function.comp_apply]; ring)).comp_ofReal
 
+/-- A trigonometric polynomial is differentiable. -/
 theorem differentiable (hf : IsTrig n f) : Differentiable ℝ f := by
   obtain ⟨q, -, hf⟩ := hf
   rw [funext hf]

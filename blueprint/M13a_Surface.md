@@ -49,3 +49,14 @@ theorem measurePreserving_rot {a b : EuclideanSpace ℝ (Fin (d + 1))} (h : IsON
 theorem surface_singleton (hd : 1 ≤ d) (u : Sph d) : surface d {u} = 0
 ```
  `σ{u} ≤ σ(B(u,δ)) ≤ Cδ^d → 0`.
+
+## Implementation notes
+
+* A linear isometry preserves `σ` by `LinearIsometryEquiv.map_toSphere` of Tau Ceti. This gives
+  both `measurePreserving_rot` and the independence of `σ(B(u, δ))` of the centre.
+* `surface_singleton` is `MeasureTheory.Measure.toSphere_singleton` of Tau Ceti; the limit `δ → 0`
+  is not used.
+* The lower bound for the cone is split into `norm_sub_smul_single_le` (the box is close to the
+  axis), `norm_inv_norm_smul_sub_le` (normalisation, from
+  `NormedSpace.dist_normalize_le_two_mul_dist` of Tau Ceti) and `box_subset_cone`.
+* Mathlib's `Measure.toSphereBallBound` is not used: its exponent is `d + 1` instead of `d`.

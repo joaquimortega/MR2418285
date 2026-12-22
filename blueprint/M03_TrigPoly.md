@@ -1,5 +1,5 @@
 # M03 TrigPoly — `EquivalentNorms/TrigPoly.lean`
-Depends on: Mathlib. Paper: Bernstein's inequality, quoted in Propositions 2.1, 3.1 and Corollary 3.3. The sharp constant `n` is not needed.
+Depends on: Mathlib. Paper: Bernstein's inequality, quoted in Proposition 2.1, Theorem 3.1 and Corollary 3.3. The sharp constant `n` is not needed.
 
 `IsTrig n f`: `f(t) = e^{-int} q(e^{it})`, `deg q ≤ 2n`.
 
@@ -85,3 +85,9 @@ theorem norm_deriv_le (hf : IsTrig n f) {M : ℝ} (hM : ∀ t, ‖f t‖ ≤ M) 
 ```
 
 `f'(t) = -in f(t) + e^{-int} q'(e^{it}) i e^{it}`, so `|f'(t)| ≤ nM + 8nM = 9nM`.
+
+## Implementation notes
+
+* SIMPLIFICATION: in `norm_eval_derivative_le` Cauchy's inequality is applied on the circle of
+  radius `1 / n` around any point of the closed unit disc (which lies in `‖z‖ ≤ 1 + 1 / n`), so the
+  maximum principle for `q'` is not needed.

@@ -26,3 +26,13 @@ theorem exists_surface_cap_diff_le (hd : 1 ≤ d) {η : ℝ≥0} (hη : 0 < η) 
 ```
 
 `δ ≤ π`: by the claim, `σ(annulus) ≤ C vol_d{(1-t)δ ≤ ‖w‖ < δ} = C'δ^d(1-(1-t)^d) ≤ C'd t δ^d ≤ C''t σ(cap u δ)`. `δ > π`: `cap u δ` is everything; if `(1-t)δ > π` the difference is empty, otherwise it is contained in `{geoDist ≥ (1-t)π}`, of measure `≤ C'dtπ^d`. Take `t` small.
+
+## Implementation notes
+
+* SIMPLIFICATION: the Lipschitz constant of `w ↦ sinc ‖w‖ • ι w` is obtained from the inequalities
+  for `sin`, without the derivative of `sinc`.
+* Polar coordinates in `W` are `TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi`.
+* In `exists_direction` the direction is found by contradiction with the total mass of the measure
+  on the unit sphere of `W`, not with `exists_laverage_le`.
+* In `exists_surface_cap_diff_le` the cases `δ ≤ π` and `δ > π` are treated together: the annulus is
+  contained in `{(1 - t) ρ ≤ geoDist u v ≤ ρ}` with `ρ = min δ π`.

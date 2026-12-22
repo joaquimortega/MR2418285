@@ -96,3 +96,11 @@ theorem MDoubling.lintegral_indicator_div_measure_ball_le [OpensMeasurableSpace 
 ```
 
 For `u ∈ ball v s`, `ball v s ⊆ ball u 2s`, so `μ(ball v s) ≤ D μ(ball u s)` and the integrand is at most `D/μ(ball v s)` on `ball v s`. If `μ(ball v s) = 0` the integral is over a null set.
+
+## Implementation notes
+
+* `MDoubling.lintegral_indicator_div_measure_ball_le` no longer assumes `0 < s`. The inequality
+  `μ(ball v s) ≤ D μ(ball u s)` in its proof is `MDoubling.measure_ball_le_of_dist` with `k = 1`.
+* In `exists_measure_ball_le_pow_dist` the exponent `k` is `n + 1` with `2^n ≤ 1 + t < 2^(n+1)`.
+* New public lemma `coe_pow_le_coe_mul_ofReal`: a bound `a^n ≤ b y` in `ℝ`, with `a b : ℝ≥0`, read
+  in `ℝ≥0∞`. M19 uses it too.

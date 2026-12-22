@@ -191,3 +191,12 @@ theorem norm_sub_le_of_mem_polySpace (hd : 1 ≤ d) {L : ℕ} {Q : C(Sph d, ℂ)
 ```
 
 `θ = geoDist u v ≤ 2 dist u v`. With `b` of `exists_isONPair u v`, `f(t) = Q(rot h t u)`, `f(0) = Q u`, `f(θ) = Q v` (`coe_rot_of_eq`), `|f'| ≤ 9L‖Q‖`; mean value inequality: `|f(θ) - f(0)| ≤ 9L‖Q‖θ ≤ 18 L ‖Q‖ dist u v`.
+
+## Implementation notes
+
+* SIMPLIFICATION: in `hasDerivAt_evalSph_rot` the rotation is differentiated directly at every
+  `t`, so `rot_add` is not used there.
+* The bound on the degree of `X i * pderiv j q` uses `MvPolynomial.totalDegree_pderiv_le` of
+  Tau Ceti, which is now compiled; there is no private copy of it.
+* The powers and finite products of trigonometric polynomials needed for `isTrig_evalSph_rot` are
+  private lemmas (`isTrig_pow`, `isTrig_prod`).

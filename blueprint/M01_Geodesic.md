@@ -218,3 +218,15 @@ theorem isOpen_cap (u : Sph d) (δ : ℝ) : IsOpen (cap u δ)
 ```
 
 Preimage of `(-∞,δ)` under a continuous function.
+
+## Implementation notes
+
+* The formula `dist² = 2 - 2⟨u, v⟩` is a private lemma used both for `dist_eq_two_mul_sin` and for
+  `inner_eq_one_sub`.
+* The unit vector orthogonal to `u` (`exists_unit_orthogonal`) and the inner product of two points
+  of a great circle, `cos (s - t)` (`IsONPair.inner_circle`), are private lemmas shared by
+  `exists_isONPair`, `exists_geoDist_eq` and `exists_geoDist_eq_of_le_pi`.
+* New public lemma `ball_half_subset_cap : ball u (δ / 2) ⊆ cap u δ`, used in
+  `MDoubling.isDoubling` and in M13.
+* New public lemmas `nonempty_sph` (used in M04 and M19) and `finrank_orthogonal_sph` (the
+  dimension of `u^⊥`, used here and in M13).

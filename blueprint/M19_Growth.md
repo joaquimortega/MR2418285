@@ -25,3 +25,13 @@ theorem growth_printed_false {μ : Measure (Sph d)} [IsFiniteMeasure μ] (h0 : �
 ```
 
 `r' = 4`, `r → ∞`: both caps are the sphere, `(r/4)^{1/γ}μ(univ) ≤ Aμ(univ)` for all `r > 4`: false, as `0 < μ(univ) < ∞`. (The sphere is not empty: `d+1 ≥ 1`.)
+
+## Implementation notes
+
+* The doubling constant is first replaced by `D₁ = max D 1`, so the cases `μ = 0` and `D = 0` need
+  no separate argument. The constants are `A = 2 D₁` and `γ = log₂ D₁ + 1 / log₃ (1 + D₁⁻²)`.
+* `exists_growth` is split into `measure_cap_le_rpow` (upper bound, any `γ ≥ log₂ D`),
+  `pow_mul_measure_cap_le` (iterated reverse doubling) and `rpow_mul_measure_cap_le` (lower bound,
+  any `γ` with `1 / γ ≤ log₃ (1 + D⁻²)`).
+* NOTEBOOK: the lower bound of inequality (4) is false, as printed, for `r > π`; see
+  `growth_printed_false`, proved with `r' = 4` and `r = 4 (A + 2)^γ` (no limit is needed).

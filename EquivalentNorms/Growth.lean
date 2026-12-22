@@ -10,13 +10,16 @@ public import EquivalentNorms.Geodesic
 /-!
 # Growth of doubling measures (M19): inequality (4)
 
-## Implementation notes
+J. Marzo and J. Ortega-Cerdà, *Equivalent norms for polynomials on the sphere*, state in
+inequality (4) that a doubling measure satisfies
+`(r/r')^{1/γ} ≲ μ(B(u, r)) / μ(B(u, r')) ≲ (r/r')^γ` for `r > r'`. This file proves it for
+`r ≤ π` (`ENS.exists_growth`; the upper bound holds for every `r`) and shows that the lower bound
+is false for large `r` (`ENS.growth_printed_false`).
 
-* The doubling constant is first replaced by `D₁ = max D 1`, so that the cases `μ = 0` and
-  `D = 0` need no separate argument.
-* The constants are `A = 2 D₁` and `γ = log₂ D₁ + 1 / log₃ (1 + D₁⁻²)`.
-* NOTEBOOK: the lower bound of inequality (4) is false, as printed, for `r > π`; see
-  `growth_printed_false`, proved with `r' = 4` and `r = 4 (A + 2)^γ` (no limit needed).
+The upper bound iterates the doubling condition. For the lower bound, `B(u, r)` with `r ≤ π`
+contains a second ball of radius `r / 3` disjoint from the concentric one, so
+`μ(B(u, r)) ≥ (1 + D⁻²) μ(B(u, r/3))`, and this is iterated. The constants are `A = 2 D₁` and
+`γ = log₂ D₁ + 1 / log₃ (1 + D₁⁻²)`, where `D₁ = max D 1`.
 -/
 
 @[expose] public noncomputable section
@@ -85,6 +88,98 @@ private theorem mul_measure_cap_third_le (hd : 1 ≤ d) {D : ℝ≥0} (hD : 1 �
   rw [← measure_union hdisj (isOpen_cap y _).measurableSet]
   exact measure_mono (union_subset hsub' hsub)
 
+/-- The upper bound in inequality (4), with any exponent `γ ≥ log₂ D`. -/
+private theorem measure_cap_le_rpow {D : ℝ≥0} (hD : 1 ≤ D) {μ : Measure (Sph d)}
+    (h : IsDoubling D μ) (u : Sph d) {r r' : ℝ} (hr' : 0 < r') (hrr : r' ≤ r) {γ : ℝ}
+    (hγ : Real.logb 2 D ≤ γ) :
+    μ (cap u r) ≤ (2 * D : ℝ≥0) * ENNReal.ofReal ((r / r') ^ γ) * μ (cap u r') := by
+  have hD1r : (1 : ℝ) ≤ D := by exact_mod_cast hD
+  have hx : 1 ≤ r / r' := (one_le_div hr').2 hrr
+  obtain ⟨n, hn1, hn2⟩ := exists_nat_pow_near hx one_lt_two
+  have hr2 : r ≤ 2 ^ (n + 1) * r' := ((div_lt_iff₀ hr').1 hn2).le
+  have hreal : (D : ℝ) ^ (n + 1) ≤ ((2 * D : ℝ≥0) : ℝ) * (r / r') ^ γ := by
+    have h1 : (D : ℝ) ^ n ≤ (r / r') ^ Real.logb 2 D := by
+      calc (D : ℝ) ^ n = ((2 : ℝ) ^ Real.logb 2 D) ^ n := by
+            rw [Real.rpow_logb two_pos (by norm_num) (by linarith)]
+        _ = ((2 : ℝ) ^ n) ^ Real.logb 2 D := Real.rpow_pow_comm zero_le_two _ _
+        _ ≤ (r / r') ^ Real.logb 2 D := by
+          have := Real.logb_nonneg one_lt_two hD1r
+          gcongr
+    push_cast
+    calc (D : ℝ) ^ (n + 1) = D * D ^ n := pow_succ' _ _
+      _ ≤ 2 * D * (r / r') ^ γ := by
+        gcongr
+        · linarith
+        · exact h1.trans (Real.rpow_le_rpow_of_exponent_le hx hγ)
+  calc μ (cap u r) ≤ μ (cap u (2 ^ (n + 1) * r')) :=
+        measure_mono fun v hv ↦ lt_of_lt_of_le hv hr2
+    _ ≤ (D : ℝ≥0∞) ^ (n + 1) * μ (cap u r') := measure_cap_le_pow h u hr' _
+    _ ≤ _ := by
+      gcongr
+      exact coe_pow_le_coe_mul_ofReal hreal
+
+/-- The reverse doubling inequality `ENS.mul_measure_cap_third_le`, iterated from the radius `r'`
+as long as the radius stays at most `π`. -/
+private theorem pow_mul_measure_cap_le (hd : 1 ≤ d) {D : ℝ≥0} (hD : 1 ≤ D)
+    {μ : Measure (Sph d)} (h : IsDoubling D μ) (u : Sph d) {r' : ℝ} (hr' : 0 < r') (k : ℕ)
+    (hk : 3 ^ k * r' ≤ Real.pi) :
+    ((1 + (D ^ 2)⁻¹ : ℝ≥0) : ℝ≥0∞) ^ k * μ (cap u r') ≤ μ (cap u (3 ^ k * r')) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have hk' : (3 : ℝ) ^ k * r' ≤ Real.pi := by
+      refine le_trans ?_ hk
+      gcongr
+      · norm_num
+      · exact k.le_succ
+    have hstep := mul_measure_cap_third_le hd hD h u (r := 3 ^ (k + 1) * r') (by positivity) hk
+    rw [show (3 : ℝ) ^ (k + 1) * r' / 3 = 3 ^ k * r' by ring] at hstep
+    rw [pow_succ', mul_assoc]
+    exact (mul_le_mul_right (ih hk') _).trans hstep
+
+/-- The lower bound in inequality (4) for `r ≤ π`, with any exponent `γ` such that
+`1 / γ ≤ log₃ (1 + D⁻²)`. -/
+private theorem rpow_mul_measure_cap_le (hd : 1 ≤ d) {D : ℝ≥0} (hD : 1 ≤ D)
+    {μ : Measure (Sph d)} (h : IsDoubling D μ) (u : Sph d) {r r' : ℝ} (hr' : 0 < r')
+    (hrr : r' ≤ r) (hrπ : r ≤ Real.pi) {γ : ℝ}
+    (hγ : 1 / γ ≤ Real.logb 3 (1 + (D ^ 2)⁻¹ : ℝ≥0)) :
+    ENNReal.ofReal ((r / r') ^ (1 / γ)) * μ (cap u r') ≤ (2 * D : ℝ≥0) * μ (cap u r) := by
+  set q : ℝ≥0 := 1 + (D ^ 2)⁻¹ with hq
+  have hq1r : (1 : ℝ) ≤ q := by exact_mod_cast (le_add_of_nonneg_right zero_le : (1 : ℝ≥0) ≤ q)
+  have hq2 : (q : ℝ) ≤ 2 := by
+    have : q ≤ 2 := by
+      rw [hq, show (2 : ℝ≥0) = 1 + 1 by norm_num]
+      gcongr
+      exact inv_le_one_of_one_le₀ (one_le_pow₀ hD)
+    exact_mod_cast this
+  have hx : 1 ≤ r / r' := (one_le_div hr').2 hrr
+  obtain ⟨k, hk1, hk2⟩ := exists_nat_pow_near hx (by norm_num : (1 : ℝ) < 3)
+  have h3 : (3 : ℝ) ^ k * r' ≤ r := (le_div_iff₀ hr').1 hk1
+  have hreal : (r / r') ^ (1 / γ) ≤ ((2 * D : ℝ≥0) : ℝ) * (q : ℝ) ^ k := by
+    have hβ0 : 0 ≤ Real.logb 3 q := Real.logb_nonneg (by norm_num) hq1r
+    push_cast [-NNReal.coe_add, -NNReal.coe_inv]
+    calc (r / r') ^ (1 / γ) ≤ (r / r') ^ Real.logb 3 q :=
+          Real.rpow_le_rpow_of_exponent_le hx hγ
+      _ ≤ ((3 : ℝ) ^ (k + 1)) ^ Real.logb 3 q := by gcongr
+      _ = (q : ℝ) ^ (k + 1) := by
+        rw [← Real.rpow_pow_comm (by norm_num),
+          Real.rpow_logb (by norm_num) (by norm_num) (by linarith)]
+      _ = q * (q : ℝ) ^ k := pow_succ' _ _
+      _ ≤ 2 * D * (q : ℝ) ^ k := by
+        gcongr
+        linarith
+  have hc : ENNReal.ofReal ((r / r') ^ (1 / γ)) ≤ ((2 * D : ℝ≥0) : ℝ≥0∞) * (q : ℝ≥0∞) ^ k := by
+    rw [ENNReal.ofReal, ← ENNReal.coe_pow, ← ENNReal.coe_mul, ENNReal.coe_le_coe,
+      Real.toNNReal_le_iff_le_coe]
+    exact_mod_cast hreal
+  calc ENNReal.ofReal ((r / r') ^ (1 / γ)) * μ (cap u r')
+      ≤ ((2 * D : ℝ≥0) : ℝ≥0∞) * (q : ℝ≥0∞) ^ k * μ (cap u r') := by gcongr
+    _ = ((2 * D : ℝ≥0) : ℝ≥0∞) * ((q : ℝ≥0∞) ^ k * μ (cap u r')) := mul_assoc _ _ _
+    _ ≤ ((2 * D : ℝ≥0) : ℝ≥0∞) * μ (cap u r) := by
+      gcongr
+      exact (pow_mul_measure_cap_le hd hD h u hr' k (h3.trans hrπ)).trans
+        (measure_mono fun v hv ↦ lt_of_lt_of_le hv h3)
+
 /-- **Inequality (4)**: for a doubling measure and `0 < r' ≤ r ≤ π`,
 `(r/r')^{1/γ} ≲ μ(B(u, r)) / μ(B(u, r')) ≲ (r/r')^γ` with constants that depend only on the doubling
 constant. -/
@@ -94,96 +189,20 @@ theorem exists_growth (hd : 1 ≤ d) (D : ℝ≥0) : ∃ (A : ℝ≥0) (γ : ℝ
         (r ≤ Real.pi → ENNReal.ofReal ((r / r') ^ (1 / γ)) * μ (cap u r') ≤ A * μ (cap u r)) := by
   set D₁ : ℝ≥0 := max D 1
   have hD1 : 1 ≤ D₁ := le_max_right _ _
-  have hD1r : (1 : ℝ) ≤ D₁ := by exact_mod_cast hD1
-  set q : ℝ≥0 := 1 + (D₁ ^ 2)⁻¹ with hq
-  have hq1 : 1 < q := lt_add_of_pos_right 1
-    (inv_pos.2 (pow_pos (zero_lt_one.trans_le hD1) 2))
-  have hq1r : (1 : ℝ) < q := by exact_mod_cast hq1
-  have hq2 : q ≤ 2 := by
-    rw [hq, show (2 : ℝ≥0) = 1 + 1 by norm_num]
-    gcongr
-    exact inv_le_one_of_one_le₀ (one_le_pow₀ hD1)
-  set α := Real.logb 2 D₁ with hα
-  set β := Real.logb 3 q with hβ
-  have hα0 : 0 ≤ α := Real.logb_nonneg one_lt_two hD1r
-  have hβ0 : 0 < β := Real.logb_pos (by norm_num) hq1r
-  have hγ : 0 < α + β⁻¹ := add_pos_of_nonneg_of_pos hα0 (inv_pos.2 hβ0)
-  refine ⟨2 * D₁, α + β⁻¹, hγ, fun μ hμ u r r' hr' hrr ↦ ?_⟩
+  set α := Real.logb 2 D₁
+  set β := Real.logb 3 (1 + (D₁ ^ 2)⁻¹ : ℝ≥0)
+  have hα0 : 0 ≤ α := Real.logb_nonneg one_lt_two (by exact_mod_cast hD1)
+  have hβ0 : 0 < β := by
+    refine Real.logb_pos (by norm_num) ?_
+    exact_mod_cast lt_add_of_pos_right (1 : ℝ≥0)
+      (inv_pos.2 (pow_pos (zero_lt_one.trans_le hD1) 2))
+  refine ⟨2 * D₁, α + β⁻¹, add_pos_of_nonneg_of_pos hα0 (inv_pos.2 hβ0),
+    fun μ hμ u r r' hr' hrr ↦ ?_⟩
   have h : IsDoubling D₁ μ := isDoubling_mono hμ (le_max_left _ _)
-  have hx : 1 ≤ r / r' := (one_le_div hr').2 hrr
-  have hx0 : 0 < r / r' := zero_lt_one.trans_le hx
-  constructor
-  · obtain ⟨n, hn1, hn2⟩ := exists_nat_pow_near hx one_lt_two
-    have hr2 : r ≤ 2 ^ (n + 1) * r' := ((div_lt_iff₀ hr').1 hn2).le
-    have hreal : (D₁ : ℝ) ^ (n + 1) ≤ 2 * D₁ * (r / r') ^ (α + β⁻¹) := by
-      have h1 : (D₁ : ℝ) ^ n ≤ (r / r') ^ α := by
-        calc (D₁ : ℝ) ^ n = ((2 : ℝ) ^ α) ^ n := by
-              rw [hα, Real.rpow_logb two_pos (by norm_num) (by linarith)]
-          _ = ((2 : ℝ) ^ n) ^ α := Real.rpow_pow_comm zero_le_two _ _
-          _ ≤ (r / r') ^ α := by gcongr
-      have h2 : (r / r') ^ α ≤ (r / r') ^ (α + β⁻¹) :=
-        Real.rpow_le_rpow_of_exponent_le hx (le_add_of_nonneg_right (inv_nonneg.2 hβ0.le))
-      calc (D₁ : ℝ) ^ (n + 1) = D₁ * D₁ ^ n := pow_succ' _ _
-        _ ≤ 2 * D₁ * (r / r') ^ (α + β⁻¹) := by
-          gcongr
-          · linarith
-          · exact h1.trans h2
-    have hc : (D₁ : ℝ≥0∞) ^ (n + 1) ≤
-        ((2 * D₁ : ℝ≥0) : ℝ≥0∞) * ENNReal.ofReal ((r / r') ^ (α + β⁻¹)) := by
-      rw [ENNReal.ofReal, ← ENNReal.coe_mul, ← ENNReal.coe_pow, ENNReal.coe_le_coe,
-        ← NNReal.coe_le_coe]
-      push_cast [Real.coe_toNNReal _ (Real.rpow_nonneg hx0.le _)]
-      exact hreal
-    calc μ (cap u r) ≤ μ (cap u (2 ^ (n + 1) * r')) :=
-          measure_mono fun v hv ↦ lt_of_lt_of_le hv hr2
-      _ ≤ (D₁ : ℝ≥0∞) ^ (n + 1) * μ (cap u r') := measure_cap_le_pow h u hr' _
-      _ ≤ _ := by gcongr
-  · intro hrπ
-    obtain ⟨k, hk1, hk2⟩ := exists_nat_pow_near hx (by norm_num : (1 : ℝ) < 3)
-    have hiter : ∀ j : ℕ, 3 ^ j * r' ≤ Real.pi →
-        (q : ℝ≥0∞) ^ j * μ (cap u r') ≤ μ (cap u (3 ^ j * r')) := by
-      intro j
-      induction j with
-      | zero => simp
-      | succ j ih =>
-        intro hj
-        have hj' : (3 : ℝ) ^ j * r' ≤ Real.pi := by
-          refine le_trans ?_ hj
-          gcongr
-          · norm_num
-          · exact j.le_succ
-        have hstep := mul_measure_cap_third_le hd hD1 h u
-          (r := 3 ^ (j + 1) * r') (by positivity) hj
-        rw [show (3 : ℝ) ^ (j + 1) * r' / 3 = 3 ^ j * r' by ring] at hstep
-        rw [pow_succ', mul_assoc]
-        exact (mul_le_mul_right (ih hj') _).trans hstep
-    have h3 : (3 : ℝ) ^ k * r' ≤ r := (le_div_iff₀ hr').1 hk1
-    have hreal : (r / r') ^ (1 / (α + β⁻¹)) ≤ 2 * D₁ * (q : ℝ) ^ k := by
-      have he : 1 / (α + β⁻¹) ≤ β := by
-        rw [one_div]
-        exact inv_le_of_inv_le₀ hβ0 (le_add_of_nonneg_left hα0)
-      calc (r / r') ^ (1 / (α + β⁻¹)) ≤ (r / r') ^ β := Real.rpow_le_rpow_of_exponent_le hx he
-        _ ≤ ((3 : ℝ) ^ (k + 1)) ^ β := by gcongr
-        _ = (q : ℝ) ^ (k + 1) := by
-          rw [← Real.rpow_pow_comm (by norm_num), hβ,
-            Real.rpow_logb (by norm_num) (by norm_num) (by linarith)]
-        _ = q * (q : ℝ) ^ k := pow_succ' _ _
-        _ ≤ 2 * D₁ * (q : ℝ) ^ k := by
-          gcongr
-          have : (q : ℝ) ≤ 2 := by exact_mod_cast hq2
-          linarith
-    have hc : ENNReal.ofReal ((r / r') ^ (1 / (α + β⁻¹))) ≤
-        ((2 * D₁ : ℝ≥0) : ℝ≥0∞) * (q : ℝ≥0∞) ^ k := by
-      rw [ENNReal.ofReal, ← ENNReal.coe_pow, ← ENNReal.coe_mul, ENNReal.coe_le_coe,
-        ← NNReal.coe_le_coe]
-      push_cast [Real.coe_toNNReal _ (Real.rpow_nonneg hx0.le _)]
-      exact hreal
-    calc ENNReal.ofReal ((r / r') ^ (1 / (α + β⁻¹))) * μ (cap u r')
-        ≤ ((2 * D₁ : ℝ≥0) : ℝ≥0∞) * (q : ℝ≥0∞) ^ k * μ (cap u r') := by gcongr
-      _ = ((2 * D₁ : ℝ≥0) : ℝ≥0∞) * ((q : ℝ≥0∞) ^ k * μ (cap u r')) := mul_assoc _ _ _
-      _ ≤ ((2 * D₁ : ℝ≥0) : ℝ≥0∞) * μ (cap u r) := by
-        gcongr
-        exact (hiter k (h3.trans hrπ)).trans (measure_mono fun v hv ↦ lt_of_lt_of_le hv h3)
+  refine ⟨measure_cap_le_rpow hD1 h u hr' hrr (le_add_of_nonneg_right (inv_nonneg.2 hβ0.le)),
+    fun hrπ ↦ rpow_mul_measure_cap_le hd hD1 h u hr' hrr hrπ ?_⟩
+  rw [one_div]
+  exact inv_le_of_inv_le₀ hβ0 (le_add_of_nonneg_left hα0)
 
 /-- The lower bound in (4), printed for all `r > r'`, fails for `r > π`, where the balls are the
 whole sphere. -/
@@ -191,8 +210,7 @@ theorem growth_printed_false {μ : Measure (Sph d)} [IsFiniteMeasure μ] (h0 : �
     {γ : ℝ} (hγ : 0 < γ) : ¬ ∀ (u : Sph d) (r r' : ℝ), 0 < r' → r' < r →
       ENNReal.ofReal ((r / r') ^ (1 / γ)) * μ (cap u r') ≤ A * μ (cap u r) := by
   intro h
-  have : Nonempty (Sph d) := (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
-  obtain ⟨u⟩ := this
+  obtain ⟨u⟩ := nonempty_sph d
   have huniv : ∀ s : ℝ, 4 ≤ s → cap u s = univ := fun s hs ↦
     eq_univ_of_forall fun v ↦ (geoDist_le_pi u v).trans_lt (Real.pi_lt_four.trans_le hs)
   set x : ℝ := ((A : ℝ) + 2) ^ γ with hx

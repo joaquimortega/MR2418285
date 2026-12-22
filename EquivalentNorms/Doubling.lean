@@ -11,8 +11,14 @@ public import EquivalentNorms.Defs
 /-!
 # Doubling measures on a metric space (M02)
 
-General facts on finite measures `μ` with `μ(B(x, 2r)) ≤ D μ(B(x, r))` for all balls of the metric.
+General facts on measures `μ` with `μ(B(x, 2r)) ≤ D μ(B(x, r))` for all balls of the metric: the
+upper bound in inequality (4) of J. Marzo and J. Ortega-Cerdà, *Equivalent norms for polynomials on
+the sphere*, its consequences for balls with different centres, and two forms of Schur's test.
 The constants depend only on `D`.
+
+The proofs iterate the doubling inequality (`AnalysisToolkit.measure_ball_le_pow`), and the test
+for the polynomial kernel decomposes the space into dyadic balls
+(`AnalysisToolkit.lintegral_one_add_dist_div_rpow_le`).
 -/
 
 @[expose] public noncomputable section
@@ -28,7 +34,7 @@ variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X} 
 def MDoubling (D : ℝ≥0) (μ : Measure X) : Prop :=
   ∀ (x : X) (r : ℝ), 0 < r → μ (ball x (2 * r)) ≤ D * μ (ball x r)
 
-/-- Iterated doubling. -/
+/-- Iterated doubling: `μ(B(x, s)) ≤ D^k μ(B(x, t))` if `s ≤ 2^k t`. -/
 theorem MDoubling.measure_ball_le (h : MDoubling D μ) (x : X) {s t : ℝ} (k : ℕ)
     (hst : s ≤ 2 ^ k * t) : μ (ball x s) ≤ (D : ℝ≥0∞) ^ k * μ (ball x t) := by
   refine AnalysisToolkit.measure_ball_le_pow (R := max s 1) (fun y r _ ↦ ?_) x k hst
@@ -37,14 +43,15 @@ theorem MDoubling.measure_ball_le (h : MDoubling D μ) (x : X) {s t : ℝ} (k : 
   · simp [ball_eq_empty.2 (by linarith : 2 * r ≤ 0)]
   · exact h y r hr
 
-/-- Iterated doubling for balls with different centres. -/
+/-- Iterated doubling for balls with different centres:
+`μ(B(y, s)) ≤ D^k μ(B(x, t))` if `d(x, y) + s ≤ 2^k t`. -/
 theorem MDoubling.measure_ball_le_of_dist (h : MDoubling D μ) {x y : X} {s t : ℝ}
     (k : ℕ) (hst : dist x y + s ≤ 2 ^ k * t) :
     μ (ball y s) ≤ (D : ℝ≥0∞) ^ k * μ (ball x t) := by
   refine (measure_mono (ball_subset_ball' ?_)).trans (h.measure_ball_le x k hst)
   rw [dist_comm]; linarith
 
-/-- The doubling constant may be increased. -/
+/-- A doubling measure with constant `D` is doubling with every constant `D' ≥ D`. -/
 theorem MDoubling.mono (h : MDoubling D μ) {D' : ℝ≥0} (hD : D ≤ D') : MDoubling D' μ := fun x r hr ↦
   (h x r hr).trans (by gcongr)
 
@@ -76,6 +83,13 @@ theorem measurable_measure_ball [OpensMeasurableSpace X] [SecondCountableTopolog
     (isOpen_lt (continuous_snd.dist continuous_fst) continuous_const).measurableSet
   exact measurable_measure_prodMk_left (ν := μ) hS
 
+/-- A power bound in `ℝ` for two elements of `ℝ≥0`, read in `ℝ≥0∞`. -/
+theorem coe_pow_le_coe_mul_ofReal {a b : ℝ≥0} {n : ℕ} {y : ℝ} (h : (a : ℝ) ^ n ≤ b * y) :
+    (a : ℝ≥0∞) ^ n ≤ b * ENNReal.ofReal y := by
+  rw [← ENNReal.ofReal_coe_nnreal (p := a), ← ENNReal.ofReal_coe_nnreal (p := b),
+    ← ENNReal.ofReal_pow a.coe_nonneg, ← ENNReal.ofReal_mul b.coe_nonneg]
+  exact ENNReal.ofReal_le_ofReal h
+
 /-- **Comparison of balls of the same radius**: polynomial growth in the distance of the
 centres. -/
 theorem exists_measure_ball_le_pow_dist (D : ℝ≥0) : ∃ (m : ℕ) (A : ℝ≥0), ∀ (μ : Measure X),
@@ -90,17 +104,16 @@ theorem exists_measure_ball_le_pow_dist (D : ℝ≥0) : ∃ (m : ℕ) (A : ℝ�
     have e : dist y x = t * s := by rw [ht, div_mul_cancel₀ _ hs.ne', dist_comm]
     rw [e]
     nlinarith
-  have hD : D ≤ (2 : ℝ≥0) ^ m := by exact_mod_cast hm.le
-  have hreal : ((2 : ℝ≥0) ^ m) ^ (n + 1) ≤ 2 ^ m * Real.toNNReal ((1 + t) ^ m) := by
-    rw [← NNReal.coe_le_coe]
-    push_cast [Real.coe_toNNReal _ (pow_nonneg (by linarith : (0 : ℝ) ≤ 1 + t) m)]
-    rw [← pow_mul, mul_comm m, pow_mul, ← mul_pow, pow_succ']
-    gcongr
-  have hc : (D : ℝ≥0∞) ^ (n + 1) ≤
-      ((2 ^ m : ℝ≥0) : ℝ≥0∞) * ENNReal.ofReal ((1 + t) ^ m) := by
-    rw [ENNReal.ofReal, ← ENNReal.coe_mul, ← ENNReal.coe_pow, ENNReal.coe_le_coe]
-    exact (pow_le_pow_left₀ zero_le hD _).trans hreal
-  exact (h.measure_ball_le_of_dist (n + 1) hxy).trans (by gcongr)
+  have hD : (D : ℝ) ^ (n + 1) ≤ ((2 ^ m : ℝ≥0) : ℝ) * (1 + t) ^ m := by
+    push_cast
+    calc (D : ℝ) ^ (n + 1) ≤ ((2 : ℝ) ^ m) ^ (n + 1) := by gcongr
+      _ = (2 ^ (n + 1)) ^ m := by rw [← pow_mul, mul_comm, pow_mul]
+      _ ≤ (2 * (1 + t)) ^ m := by
+        rw [pow_succ']
+        gcongr
+      _ = 2 ^ m * (1 + t) ^ m := mul_pow _ _ _
+  exact (h.measure_ball_le_of_dist (n + 1) hxy).trans
+    (by gcongr; exact coe_pow_le_coe_mul_ofReal hD)
 
 /-- **Schur's test for the polynomial kernel**, in the variable that also appears in the measure of
 the ball. -/
@@ -159,7 +172,7 @@ theorem exists_lintegral_kernel_div_measure_ball_le [OpensMeasurableSpace X] (D 
 
 /-- Schur's test for the kernel `χ_{B(u, s)}(v) / μ(B(u, s))`. -/
 theorem MDoubling.lintegral_indicator_div_measure_ball_le [OpensMeasurableSpace X]
-    [IsFiniteMeasure μ] (h : MDoubling D μ) (v : X) {s : ℝ} (hs : 0 < s) :
+    [IsFiniteMeasure μ] (h : MDoubling D μ) (v : X) {s : ℝ} :
     ∫⁻ u, (ball v s).indicator 1 u / μ (ball u s) ∂μ ≤ D := by
   rcases eq_or_ne (μ (ball v s)) 0 with h0 | h0
   · have : ∀ᵐ u ∂μ, (ball v s).indicator 1 u / μ (ball u s) = (0 : ℝ≥0∞) := by
@@ -173,9 +186,8 @@ theorem MDoubling.lintegral_indicator_div_measure_ball_le [OpensMeasurableSpace 
     by_cases hu : u ∈ ball v s
     · rw [indicator_of_mem hu, indicator_of_mem hu, Pi.one_apply]
       have hle : μ (ball v s) ≤ D * μ (ball u s) := by
-        refine (measure_mono (ball_subset_ball' ?_)).trans (h u s hs)
-        rw [dist_comm]
-        linarith [mem_ball.1 hu]
+        simpa using h.measure_ball_le_of_dist (x := u) (y := v) (s := s) (t := s) 1
+          (by rw [pow_one]; linarith [mem_ball.1 hu])
       have hu0 : μ (ball u s) ≠ 0 := fun hz ↦ h0 (le_antisymm (by simpa [hz] using hle) zero_le)
       rw [ENNReal.div_le_iff_le_mul (Or.inl hu0) (Or.inl (measure_ne_top _ _)),
         ← ENNReal.mul_div_right_comm,

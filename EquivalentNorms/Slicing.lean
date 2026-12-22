@@ -10,17 +10,16 @@ public import EquivalentNorms.Surface
 /-!
 # Slicing by great circles (M13)
 
-Polar coordinates on the sphere around `z`: what is needed in the proof of Theorem 3.1 for `d > 1`.
+Polar coordinates on the sphere around a point `z`: what J. Marzo and J. Ortega-Cerdà, *Equivalent
+norms for polynomials on the sphere*, need in the proof of Theorem 3.1 for `d > 1`. A set of
+positive density in a ball centred at `z` has positive linear density on an arc of some great circle
+through `z` (`ENS.exists_direction`), and thin annuli have small surface measure
+(`ENS.exists_surface_cap_diff_le`).
 
-## Implementation notes
-
-* The measure of a set of the sphere is bounded by the volume of its preimage under the exponential
-  map by comparing Hausdorff measures in dimension `d + 1`, which the Lipschitz map
-  `(t, w) ↦ t e(w)` increases at most by a constant.
-* SIMPLIFICATION: the Lipschitz constant of `w ↦ sinc ‖w‖ • ι w` is obtained from the inequalities
-  for `sin`, without the derivative of `sinc`.
-* In `ENS.exists_surface_cap_diff_le` the two cases `δ ≤ π` and `δ > π` are treated together with
-  the radius `min δ π`.
+Both follow from a bound of the surface measure of a set by the volume of its preimage under the
+exponential map at `z`. That bound compares Hausdorff measures in dimension `d + 1`, which the
+Lipschitz map `(t, w) ↦ t e(w)` increases at most by a constant. The statement on great circles
+then follows from polar coordinates in the tangent space `ℝ^d`.
 -/
 
 @[expose] public noncomputable section
@@ -39,12 +38,8 @@ local notation "𝔼" d => EuclideanSpace ℝ (Fin (d + 1))
 private theorem exists_frame (z : Sph d) :
     ∃ ι : EuclideanSpace ℝ (Fin d) →ₗᵢ[ℝ] (𝔼 d), (∀ w, inner ℝ (z : 𝔼 d) (ι w) = (0 : ℝ)) ∧
       ∀ b : 𝔼 d, inner ℝ (z : 𝔼 d) b = (0 : ℝ) → ∃ w, ι w = b := by
-  have hz : (z : 𝔼 d) ≠ 0 := by
-    have : ‖(z : 𝔼 d)‖ = 1 := by simp
-    exact norm_ne_zero_iff.1 (by simp [this])
   set K : Submodule ℝ (𝔼 d) := (ℝ ∙ (z : 𝔼 d))ᗮ
-  have : Fact (Module.finrank ℝ (𝔼 d) = d + 1) := ⟨finrank_euclideanSpace_fin⟩
-  have hdim : Module.finrank ℝ K = d := Submodule.finrank_orthogonal_span_singleton hz
+  have hdim : Module.finrank ℝ K = d := finrank_orthogonal_sph z
   set e := ((stdOrthonormalBasis ℝ K).reindex (finCongr hdim)).repr.symm
   refine ⟨K.subtypeₗᵢ.comp e.toLinearIsometry, fun w ↦ ?_, fun b hb ↦ ?_⟩
   · exact Submodule.mem_orthogonal_singleton_iff_inner_right.1 (e w).property
@@ -244,57 +239,35 @@ private theorem volume_le_lintegral_slices (hd : 1 ≤ d) {δ : ℝ}
         volume {t ∈ Ioo 0 δ | t • (ω : EuclideanSpace ℝ (Fin d)) ∈ G}
           ∂(volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere := by
   have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
-  set τ := (volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere
-  set Φ := homeomorphUnitSphereProd (EuclideanSpace ℝ (Fin d)) with hΦ
-  set f : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 × Ioi (0 : ℝ) → ℝ≥0∞ :=
-    fun p ↦ G.indicator 1 ((p.2 : ℝ) • (p.1 : EuclideanSpace ℝ (Fin d))) with hf
-  have hfm : Measurable f := by
-    refine (measurable_one.indicator hG).comp (Continuous.measurable ?_)
-    fun_prop
-  have h1 : volume G = ∫⁻ p, f p ∂τ.prod (.volumeIoiPow (d - 1)) := by
-    have hmp :=
-      (volume : Measure (EuclideanSpace ℝ (Fin d))).measurePreserving_homeomorphUnitSphereProd
-    rw [finrank_euclideanSpace_fin] at hmp
-    rw [← hmp.lintegral_comp hfm]
-    have : ∀ x : ({0}ᶜ : Set (EuclideanSpace ℝ (Fin d))),
-        f (Φ x) = G.indicator 1 (x : EuclideanSpace ℝ (Fin d)) := by
-      intro x
-      have hx : ‖(x : EuclideanSpace ℝ (Fin d))‖ ≠ 0 := norm_ne_zero_iff.2 x.property
-      simp [hf, hΦ, smul_inv_smul₀ hx]
-    simp only [← hΦ, this]
-    rw [lintegral_subtype_comap (measurableSet_singleton _).compl
-      (fun x ↦ G.indicator (1 : EuclideanSpace ℝ (Fin d) → ℝ≥0∞) x),
-      restrict_compl_singleton, lintegral_indicator_one hG]
-  rw [h1, lintegral_prod _ hfm.aemeasurable, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  have hfm : Measurable (G.indicator (1 : EuclideanSpace ℝ (Fin d) → ℝ≥0∞)) :=
+    measurable_one.indicator hG
+  rw [← lintegral_indicator_one hG,
+    TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi (μ := volume) hfm,
+    finrank_euclideanSpace_fin, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine lintegral_mono fun ω ↦ ?_
   set T := {t ∈ Ioo 0 δ | t • (ω : EuclideanSpace ℝ (Fin d)) ∈ G}
   have hTm : MeasurableSet T :=
     measurableSet_Ioo.inter ((continuous_id.smul continuous_const).measurable hG)
-  have hle : ∀ r : Ioi (0 : ℝ), (r : ℝ) ≠ δ →
-      ENNReal.ofReal ((r : ℝ) ^ (d - 1)) * f (ω, r) ≤
-        ENNReal.ofReal (δ ^ (d - 1)) * T.indicator 1 (r : ℝ) := by
-    intro r hrδ
-    have hr0 : (0 : ℝ) < r := r.property
-    by_cases hr : (r : ℝ) • (ω : EuclideanSpace ℝ (Fin d)) ∈ G
-    · have hrle : (r : ℝ) ≤ δ := by
+  have hle : ∀ r : ℝ, 0 < r → r ≠ δ →
+      ENNReal.ofReal (r ^ (d - 1)) * G.indicator 1 (r • (ω : EuclideanSpace ℝ (Fin d))) ≤
+        ENNReal.ofReal (δ ^ (d - 1)) * T.indicator 1 r := by
+    intro r hr0 hrδ
+    by_cases hr : r • (ω : EuclideanSpace ℝ (Fin d)) ∈ G
+    · have hrle : r ≤ δ := by
         have := mem_closedBall_zero_iff.1 (hGδ hr)
         rwa [norm_smul, Real.norm_of_nonneg hr0.le, norm_eq_of_mem_sphere ω, mul_one] at this
-      have hrT : (r : ℝ) ∈ T := ⟨⟨hr0, hrle.lt_of_ne hrδ⟩, hr⟩
-      simp only [hf, indicator_of_mem hr, indicator_of_mem hrT, Pi.one_apply, mul_one]
+      have hrT : r ∈ T := ⟨⟨hr0, hrle.lt_of_ne hrδ⟩, hr⟩
+      simp only [indicator_of_mem hr, indicator_of_mem hrT, Pi.one_apply, mul_one]
       gcongr
-    · simp [hf, hr]
-  have hae : ∀ᵐ r : Ioi (0 : ℝ) ∂(volume.comap Subtype.val), (r : ℝ) ≠ δ := by
-    rw [ae_iff]
-    simp only [not_not]
-    rw [comap_subtypeVal_apply measurableSet_Ioi]
-    exact measure_mono_null (by rintro _ ⟨r, hr, rfl⟩; exact hr) (measure_singleton δ)
-  unfold Measure.volumeIoiPow
-  have hfω : Measurable fun r : Ioi (0 : ℝ) ↦ f (ω, r) := hfm.comp measurable_prodMk_left
-  rw [lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) hfω]
-  refine (lintegral_mono_ae (hae.mono hle)).trans ?_
-  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    lintegral_subtype_comap measurableSet_Ioi (fun r ↦ T.indicator (1 : ℝ → ℝ≥0∞) r),
-    lintegral_indicator_one hTm]
+    · simp [hr]
+  have hae : ∀ᵐ r ∂volume.restrict (Ioi (0 : ℝ)),
+      ENNReal.ofReal (r ^ (d - 1)) * G.indicator 1 (r • (ω : EuclideanSpace ℝ (Fin d))) ≤
+        ENNReal.ofReal (δ ^ (d - 1)) * T.indicator 1 r := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioi,
+      ae_restrict_of_ae (Measure.ae_ne volume δ)] with r hr0 hrδ
+    exact hle r hr0 hrδ
+  refine (lintegral_mono_ae hae).trans ?_
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_indicator_one hTm]
   gcongr
   exact Measure.restrict_le_self
 
@@ -304,10 +277,7 @@ private theorem exists_le_surface_cap (hd : 1 ≤ d) : ∃ c : ℝ, 0 < c ∧ �
   obtain ⟨c, C, hc, h⟩ := exists_surface_ball_bounds hd
   refine ⟨c / 2 ^ d, div_pos (by exact_mod_cast hc) (by positivity), fun u ρ hρ hρπ ↦ ?_⟩
   have h1 := (h u (ρ / 2) (by positivity) (by linarith [Real.pi_le_four])).1
-  have h2 : ball u (ρ / 2) ⊆ cap u ρ := by
-    have := ball_subset_cap u (ρ / 2)
-    rwa [mul_div_cancel₀ ρ two_ne_zero] at this
-  refine le_trans (le_of_eq ?_) (h1.trans (measure_mono h2))
+  refine le_trans (le_of_eq ?_) (h1.trans (measure_mono (ball_half_subset_cap u ρ)))
   rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity), div_pow]
   congr 1
   ring
