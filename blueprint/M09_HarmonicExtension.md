@@ -83,3 +83,15 @@ theorem exists_lintegral_shell_le (hd : 1 ≤ d) {p : ℝ} (hp : 1 ≤ p) {r : �
 ```
 
 Polar coordinates: `Measure.measurePreserving_homeomorphUnitSphereProd` or `integral/lintegral` version in `HaarToSphere`: `∫_{shell}|h|^p dm = ∫_{t ∈ (max(0,1-r/L), 1+r/L)} t^d ∫_S |h(tu)|^p dσ(u) dt ≤ (2r/L)(1+r)^d C∫|q|^p dσ`.
+
+## Implementation notes
+
+* `lintegral_evalE_smul_mono`: instead of treating real and imaginary parts, the Poisson
+  representation is applied once, to `Re (c h)` with `|c| = 1` and `c h(x) = |h(x)|`.
+* `H_u` and its derivatives are finite sums over the homogeneous components (`radial`), and the
+  rescaled polynomials are `combine`; so (b) is an identity of polynomials.
+* (c) is used on the fixed interval `[0, 1]`:
+  `H(s) + H(-s) = 2 H(0) + s² ∫₀¹ (1 - θ) (H''(sθ) + H''(-sθ)) dθ`.
+* (e): `b ≤ 1` and `p ≥ 1` give `b^{2p} ≤ b`, so `b` is chosen without taking roots;
+  the constant is `C₁ = 2·3^p(2^p+1)`.
+* `homogeneousComponent_pderiv` is copied from Tau Ceti as a private lemma.
