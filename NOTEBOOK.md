@@ -13,6 +13,9 @@ Pages refer to the published PDF (IMRN 2008, rnm154). "Corrected in `fixed/`" ma
 8. **Corollary 3.3.** The class `RH_∞` is defined by an inequality almost everywhere, so the statement needs the essential supremum. With the inequality at every point it is true for the supremum (`corollary3_3_sup`). The constants must be chosen in the order `δ`, constant of Theorem 3.1, `ε`.
 9. **After Definition 3.2.** The exponent in the reverse Hölder inequality is `1/s`.
 10. **Remark after Definition 1.6.** The equivalence of the two relative densities needs `ω ≠ 0`.
+11. **Corollary 3.3, density of `E*_L` (p. 16).** Inequalities (16) and (17) do not combine: (16) has `σ(B(u, r/2L))` on the left and (17) bounds the bad caps by `(1-ϱ/2)σ(B(u, r/L))`, which can be larger; also the caps of `V_g(u)` need not lie in `B(u, r/L)`. The idea is right: the bad caps contain only a proportion `C_d δ` of `E_L`, so at least half of `E_L ∩ B(u, r/L)` lies in `E*_L`. This is what is proved (`exists_denseBound_goodCaps`).
+12. **Theorem 3.1, slicing (p. 14).** The density is `|sin θ|^{d-1}`, not `sin^{d-1} θ`, as `θ` takes negative values. The formalization uses arcs that start at `N` (`0 < θ < r/L`).
+13. **Misprints.** P. 12: `γ_n(x + (α,α)ν_x)` should be `(-α,α)`. P. 17: "there exists `u ∈ V_g`" should be `v ∈ V_g`, and constants are missing in the last display. P. 8: `(C(μ)/2^{α+λ})^j` should be `(C(μ)/2^{(d+1)ℓp/2})^j`.
 
 ## 2. Changes with respect to the paper
 * (3) is only used as an upper bound; this bound is proved from the differential equation (Sonin's functions).
